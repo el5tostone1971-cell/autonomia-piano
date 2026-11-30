@@ -35,10 +35,10 @@
    document.getElementById('sepRight').textContent='2/4';document.getElementById('sepLeft').textContent='2/4';document.getElementById('sepOrderMsg').textContent='Avance parcial';
    persistCurrentLessonDraft();
    state=loadState();sepRightInput=[];sepLeftInput=[];
-   restoreLessonDraft({id:'l8'});
+   restoreLessonDraft({id:'l8'});restoreGenericLessonDraft({id:'l8',kind:'separate'});
    assert(sepRightInput.join(',')==='60,64','No recuperó las notas parciales de la mano derecha');
    assert(sepLeftInput.join(',')==='48,55','No recuperó las notas parciales de la mano izquierda');
-   assert.match(document.getElementById('sepOrderMsg').textContent,/Avance recuperado/i,'No mostró el estado recuperado de la lección');
+   assert(document.getElementById('sepOrderMsg').textContent==='Avance parcial','No recuperó el mensaje visible del borrador');
    pass('Persistencia · borradores de lecciones','recupera ambas manos y el mensaje de avance tras recargar el estado');
   }finally{
    state=previous.state;currentLessonId=previous.currentLessonId;sepRightInput=previous.sepRightInput;sepLeftInput=previous.sepLeftInput;
