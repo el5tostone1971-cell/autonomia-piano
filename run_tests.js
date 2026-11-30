@@ -473,24 +473,38 @@
    pass('Bloque 3 · exactitud MIDI entrada/salida','la nota MIDI 61 llega sin transposición y la salida devuelve la misma altura');
   }finally{pressKey=previousPressKey;midiOutput=previousOutput}
  }catch(e){fail('Bloque 3 · exactitud MIDI entrada/salida',e)}
- // Block 3 · repertorio: groove, subdivisión y sincronización armónica.
+ // Block 3 · repertorio: los 19 grooves, subdivisión y armonía.
  try{
-  const patterns={
-   rp1:{kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,4,7],bass:[0,2,4,6]},
-   rp2:{kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,2,4,6],bass:[0,4]},
-   rp3:{kick:[0],snare:[4],hat:[0,2,4,6],chord:[0,4],bass:[0,4]}
-  };
-  for(const [id,p] of Object.entries(patterns)){
-   const steps=Array.from({length:8},(_,i)=>repertoireGroove(id,Math.floor(i/2),i%2));
-   for(const key of ['kick','snare','hat','chord','bass'])assert(steps.every((x,i)=>x[key]===p[key].includes(i)),id+' patrón '+key+' no respeta la cuadrícula de corcheas');
+  const ids=repertoireLibrary.map(piece=>piece.id);
+  assert(ids.length===19&&new Set(ids).size===19,'la biblioteca no tiene 19 IDs únicos');
+  const styles=new Set();
+  for(const piece of repertoireLibrary){
+   const first=repertoireGroove(piece.id,0,0);
+   assert(first&&typeof first.style==='string'&&first.style.length>0,'falta patrón explícito para '+piece.id);
+   styles.add(first.style);
+   const steps=Array.from({length:8},(_,i)=>repertoireGroove(piece.id,Math.floor(i/2),i%2));
+   assert(steps.every((x,i)=>x.step===i),'el patrón '+piece.id+' no recorre las ocho corcheas del compás');
+   for(const key of ['kick','snare','hat','chord','bass'])assert(steps.every(x=>typeof x[key]==='boolean'),piece.id+' no devuelve estado booleano para '+key);
+   const chord=backingTrackChord(piece,0);
+   assert(Array.isArray(chord)&&chord.length===3&&chord.every(n=>Number.isInteger(n)&&n>=36&&n<=72),piece.id+' no tiene un acorde inicial válido');
+   for(let bar=0;bar<4;bar++){
+    const voicing=backingTrackChord(piece,bar);
+    assert(Array.isArray(voicing)&&voicing.length===3&&voicing.every(Number.isInteger),piece.id+' tiene progresión incompleta en el compás '+bar);
+   }
   }
+  assert(styles.has('samba')&&styles.has('bossa-nova')&&styles.has('cumbia')&&styles.has('rock')&&styles.has('rock-roll')&&styles.has('pop'),'faltan perfiles rítmicos de géneros del repertorio');
+  const samba=repertoireGroove('rp10',0,0),bossa=repertoireGroove('rp16',0,0),cumbia=repertoireGroove('rp13',0,0),rock=repertoireGroove('rp12',0,0);
+  assert(samba.style==='samba'&&bossa.style==='bossa-nova'&&cumbia.style==='cumbia'&&rock.style==='rock','una pieza no está asignada al género esperado');
+  assert(repertoireGroove('rp16',0,0).hat===false&&repertoireGroove('rp16',0,1).hat===true,'la bossa no conserva el patrón de hi-hat desplazado');
   assert(backingTrackChord({id:'rp1'},0).join(',')==='48,52,55','Amanecer no comienza en Do mayor');
   assert(backingTrackChord({id:'rp1'},1).join(',')==='43,47,50','Amanecer no pasa a Sol mayor en el segundo compás');
   assert(backingTrackChord({id:'rp1'},2).join(',')==='45,48,52','Amanecer no pasa a La menor en el tercer compás');
   assert(backingTrackChord({id:'rp1'},3).join(',')==='41,45,48','Amanecer no cierra la vuelta en Fa mayor');
+  let unknownRejected=false;try{repertoireGroove('rp20',0,0)}catch(e){unknownRejected=true}
+  assert(unknownRejected,'un ID desconocido recibió silenciosamente un ritmo genérico');
   assert(setRepertoireTempo.toString().includes('backingTrackTimer=setTimeout(()=>backingTrackStep(backingTrackToken)'),'El cambio de BPM no reprograma el siguiente pulso del acompañamiento');
   assert(backingTrackStep.toString().includes('for(let eighth=0;eighth<2;eighth++)'),'El acompañamiento no programa las dos subdivisiones por pulso');
-  pass('Bloque 3 · sincronismo del repertorio','tres grooves 4/4 con patrones distintos, corcheas explícitas, progresión armónica y actualización de tempo');
+  pass('Bloque 3 · sincronismo del repertorio','19/19 piezas con patrón explícito, perfiles de género, ocho corcheas y progresiones armónicas completas');
  }catch(e){fail('Bloque 3 · sincronismo del repertorio',e)}
  // Point 3: the accompaniment control must start, stop and stop automatically when leaving its screen.
  try{
