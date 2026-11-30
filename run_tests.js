@@ -484,6 +484,26 @@
     midiTelemetry.active=new Map();onMidi({data:[0x90,64,90],target:{id:'teclado-A'}});onMidi({data:[0x91,64,85],target:{id:'teclado-B'}});assert(midiTelemetry.active.size===2,'dos dispositivos/canales con la misma nota colisionaron');midiNoteOff(64,0,'teclado-A');assert(midiTelemetry.active.size===1&&midiTelemetry.active.has('teclado-B:1:64'),'el note-off de un dispositivo liberó la nota del otro');midiNoteOff(64,1,'teclado-B');
     onMidi({data:[0x90,67,90],target:{id:'teclado-A'}});onMidi({data:[0x90,67,80],target:{id:'teclado-A'}});assert(midiTelemetry.active.get('teclado-A:0:67')?.length===2,'los note-on repetidos no conservaron ambas duraciones');midiNoteOff(67,0,'teclado-A');assert(midiTelemetry.active.get('teclado-A:0:67')?.length===1,'el primer note-off eliminó todas las pulsaciones repetidas');midiNoteOff(67,0,'teclado-A');
    pass('Bloque 3 · exactitud MIDI entrada/salida','altura exacta, canales/dispositivos aislados, note-on repetidos y note-off emparejados');
+   // MIDI hot-plug: disconnecting devices must release stale handlers and output references.
+   const previousAccess=midiAccess,previousOutput=midiOutput,previousDevices=midiInputDevices,previousState=state,previousSave=saveState,previousToast=toast;
+   try{
+    const input={id:'hotplug-input',type:'input',state:'connected',onmidimessage:null};
+    const output={id:'hotplug-output',type:'output',name:'Piano USB',state:'connected',send:()=>{}};
+    midiAccess={inputs:new Map([[input.id,input]]),outputs:new Map([[output.id,output]]),onstatechange:null};
+    midiInputDevices=new Map();midiOutput=null;state=clone(defaultState);saveState=()=>{};toast=()=>{};
+    const initial=syncMIDIConnectionState(false);
+    assert(initial.inputs===1&&initial.outputs===1&&input.onmidimessage===onMidi&&midiOutput===output&&state.midi,'la conexión inicial no registró entrada y salida');
+    input.state='disconnected';midiAccess.inputs.delete(input.id);onMIDIStateChange({port:input});
+    assert(input.onmidimessage===null&&!midiInputDevices.has(input.id),'la desconexión dejó un listener MIDI obsoleto');
+    assert(state.midi===true,'desconectar la entrada apagó el estado aunque la salida sigue conectada');
+    output.state='disconnected';midiAccess.outputs.delete(output.id);onMIDIStateChange({port:output});
+    assert(midiOutput===null&&state.midi===false,'la desconexión de la salida conservó una salida obsoleta o estado conectado');
+    input.state='connected';midiAccess.inputs.set(input.id,input);onMIDIStateChange({port:input});
+    assert(input.onmidimessage===onMidi&&midiInputDevices.has(input.id)&&state.midi===true,'la reconexión no volvió a registrar el listener');
+    pass('MIDI · conexión y desconexión en caliente','listeners limpiados, salida obsoleta descartada y reconexión restaurada');
+   }finally{
+    midiAccess=previousAccess;midiOutput=previousOutput;midiInputDevices=previousDevices;state=previousState;saveState=previousSave;toast=previousToast;
+   }
   }finally{pressKey=previousPressKey;midiOutput=previousOutput}
  }catch(e){fail('Bloque 3 · exactitud MIDI entrada/salida',e)}
  // Block 3 · imported MIDI timing must compare note attacks against the song pulse.
