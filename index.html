@@ -3334,7 +3334,7 @@ function backingTrackStep(token){
  if(backingTrackBeat>=4){backingTrackBeat=0;backingTrackBar=(backingTrackBar+1)%8}
  backingTrackTimer=setTimeout(()=>backingTrackStep(token),unit);
 }
-let bandPracticeTimer=null,bandPracticeActive=false,bandPracticeResults=[],bandPracticeTotalBeats=0,bandPracticeElapsedBeats=0,bandPracticeTempoAt=0,bandPracticeCurrentTempo=90;
+let bandPracticeTimer=null,bandPracticeActive=false,bandPracticeResults=[],bandPracticeTotalBeats=0,bandPracticeElapsedBeats=0,bandPracticeTempoAt=0,bandPracticeCurrentTempo=90,bandPracticeRunExpectedBeats=0;
 function scheduleBandPracticeFinish(){
  if(!bandPracticeActive)return;
  if(bandPracticeTimer)clearTimeout(bandPracticeTimer);
@@ -3358,7 +3358,8 @@ function finishBandPractice(){
  const piece=repertoirePiece;if(!piece)return;
  const keys=document.querySelectorAll('.repertoireKeys .key');keys.forEach(k=>{k.classList.remove('target-note');k.style.outline='';k.style.boxShadow='';k.style.transform='';k.style.zIndex=''});
  const target=piece.notes.length*2,attempted=bandPracticeResults.length,hits=bandPracticeResults.filter(x=>x.correct).length,pct=Math.round(hits/Math.max(1,attempted)*100),completed=attempted>=target;
- state.repertoireAttempts=state.repertoireAttempts||{};state.repertoireAttempts[piece.id]=Array.isArray(state.repertoireAttempts[piece.id])?state.repertoireAttempts[piece.id]:[];state.repertoireAttempts[piece.id].push({accuracy:pct,correct:hits,total:attempted,mode:'band-two-pass',at:new Date().toISOString(),results:bandPracticeResults.slice(-128)});state.repertoireAttempts[piece.id]=state.repertoireAttempts[piece.id].slice(-20);
+ state.repertoireAttempts=state.repertoireAttempts||{};state.repertoireAttempts[piece.id]=Array.isArray(state.repertoireAttempts[piece.id])?state.repertoireAttempts[piece.id]:[];const rhythmResults=bandPracticeResults.filter(x=>typeof x.rhythmOk==='boolean'),rhythmHits=rhythmResults.filter(x=>x.rhythmOk).length,rhythmAccuracy=rhythmResults.length?Math.round(rhythmHits/rhythmResults.length*100):null;
+ state.repertoireAttempts[piece.id].push({accuracy:pct,correct:hits,total:attempted,rhythmAccuracy,rhythmCorrect:rhythmHits,rhythmTotal:rhythmResults.length,mode:'band-two-pass',at:new Date().toISOString(),results:bandPracticeResults.slice(-128)});state.repertoireAttempts[piece.id]=state.repertoireAttempts[piece.id].slice(-20);
  state.repertoireSessions=state.repertoireSessions||{};
  if(completed){
   state.repertoireSessions[piece.id]={mode:'band-complete',index:piece.notes.length,notes:bandPracticeResults.map(x=>x.played),results:bandPracticeResults.slice(-128),updatedAt:new Date().toISOString()};
@@ -3369,7 +3370,7 @@ function finishBandPractice(){
  }
  saveState();
  const help=document.getElementById('repertoireCurrentNoteHelp');if(help)help.textContent=completed?(pianoLanguage==='pt'?'As duas passagens foram concluídas. Você pode repetir a prática quando quiser.':'Las dos pasadas se completaron. Podés repetir la práctica cuando quieras.'):(pianoLanguage==='pt'?'O tempo das duas passagens terminou. A sessão foi salva; você pode continuar de onde parou.':'Terminó el tiempo de las dos pasadas. La sesión quedó guardada; podés continuar desde donde quedó.');
- const done=document.getElementById('repertoireMsg');if(done)done.textContent=completed?(pianoLanguage==='pt'?'✓ As duas passagens terminaram. Resultado: '+hits+'/'+attempted+' acertos ('+pct+'%). Revise cada nota na lista.':'✓ Terminaron las dos pasadas. Resultado: '+hits+'/'+attempted+' aciertos ('+pct+'%). Revisá cada nota en el registro.'):(pianoLanguage==='pt'?'Tempo concluído · '+attempted+'/'+target+' notas registradas ('+hits+' corretas). A sessão pode ser retomada.':'Tiempo cumplido · '+attempted+'/'+target+' notas registradas ('+hits+' correctas). Podés reanudar la sesión.');
+ const done=document.getElementById('repertoireMsg');if(done)done.textContent=completed?(pianoLanguage==='pt'?'✓ As duas passagens terminaram. Resultado: '+hits+'/'+attempted+' acertos ('+pct+'%) · pulso '+(rhythmAccuracy===null?'—':rhythmAccuracy+'%')+'. Revise cada nota na lista.':'✓ Terminaron las dos pasadas. Resultado: '+hits+'/'+attempted+' aciertos ('+pct+'%) · pulso '+(rhythmAccuracy===null?'—':rhythmAccuracy+'%')+'. Revisá cada nota en el registro.'):(pianoLanguage==='pt'?'Tempo concluído · '+attempted+'/'+target+' notas registradas ('+hits+' corretas). A sessão pode ser retomada.':'Tiempo cumplido · '+attempted+'/'+target+' notas registradas ('+hits+' correctas). Podés reanudar la sesión.');
  const beat=document.getElementById('repertoireBeat');if(beat)beat.textContent=pianoLanguage==='pt'?'✓ Prática concluída':'✓ Práctica terminada';
  const finalStatus=document.getElementById('backingTrackStatus');if(finalStatus)finalStatus.textContent=pianoLanguage==='pt'?'✓ Música concluída · áudio interrompido':'✓ Canción terminada · audio detenido';
 }
@@ -3380,7 +3381,7 @@ function startBandPractice(){
  const history=document.getElementById('repertoirePlayedNotes');if(history){history.classList.remove('band-feedback-list');history.textContent=resume?bandPracticeResults.map((x,j)=>{const expectedLabel=localizedPianoNoteName(x.expected)+(Math.floor(x.expected/12)-1);return (j+1)+'. '+x.name+x.oct+' '+(x.correct?'✓':(pianoLanguage==='pt'?'✗ · esperado ':'✗ · se esperaba ')+expectedLabel)}).join('\n'):'Todavía no tocaste ninguna nota.';if(resume)history.classList.add('band-feedback-list')}
  const piece=repertoirePiece,tempo=getRepertoireTempo(),beats=piece.dur.reduce((sum,d)=>sum+(Number(d)||1),0);
  const completedBeats=bandPracticeResults.reduce((sum,entry,index)=>sum+(Number(piece.dur[index%piece.dur.length])||1),0);
- bandPracticeTotalBeats=Math.max(1,beats*2-completedBeats);bandPracticeElapsedBeats=0;bandPracticeCurrentTempo=tempo;bandPracticeTempoAt=performance.now();
+ bandPracticeTotalBeats=Math.max(1,beats*2-completedBeats);bandPracticeElapsedBeats=0;bandPracticeCurrentTempo=tempo;bandPracticeTempoAt=performance.now();bandPracticeRunExpectedBeats=0;
  const count=document.getElementById('repertoireCount');const initialHits=bandPracticeResults.filter(x=>x.correct).length;const initialPct=bandPracticeResults.length?Math.round(initialHits/bandPracticeResults.length*100):0;if(count)count.textContent=initialHits+' / '+bandPracticeResults.length+' intentos · '+initialPct+'% global';
  const msg=document.getElementById('repertoireMsg');if(msg)msg.textContent=resume?(pianoLanguage==='pt'?'Continuando a prática com banda de onde parou.':'Continuamos la práctica con banda desde donde quedó.'):(pianoLanguage==='pt'?'Prática com banda: toque a música no seu teclado. A sessão dura duas passagens e, depois, todos os instrumentos param automaticamente.':'Práctica con banda: tocá la canción con tu teclado. La sesión dura dos pasadas y después se detienen automáticamente todos los instrumentos.');
  startBackingTrack(false);
@@ -3498,20 +3499,27 @@ function registerRepertoireNote(n){
  if(history)history.textContent=repertoirePlayedHistory.map(x=>x.name+x.oct+(x.correct?' ✓':' ✗')).join(' · ');
  if(expected==null)return;
  if(bandPracticeActive){
-  const i=bandPracticeResults.length%repertoirePiece.notes.length;
-  bandPracticeResults.push({played:n,expected,correct,name,oct});repertoireInput.push(n);saveBandRepertoireSession();
+  const i=bandPracticeResults.length%repertoirePiece.notes.length,now=performance.now();
+  const actualBeats=bandPracticeElapsedBeats+Math.max(0,now-bandPracticeTempoAt)*bandPracticeCurrentTempo/60000;
+  const rhythmErrorBeats=actualBeats-bandPracticeRunExpectedBeats,rhythmOk=Math.abs(rhythmErrorBeats)<=.35;
+  const rhythmErrorMs=Math.round(rhythmErrorBeats*60000/Math.max(45,bandPracticeCurrentTempo));
+  bandPracticeResults.push({played:n,expected,correct,name,oct,rhythmOk,rhythmErrorMs});repertoireInput.push(n);saveBandRepertoireSession();
+  bandPracticeRunExpectedBeats+=Number(repertoirePiece.dur[i])||1;
   const hits=bandPracticeResults.filter(x=>x.correct).length,total=repertoirePiece.notes.length,target=total*2,pct=Math.round(hits/Math.max(1,bandPracticeResults.length)*100);
   const count=document.getElementById('repertoireCount');
   const passHits=bandPracticeResults.slice(-total).filter(x=>x.correct).length;
   if(count)count.textContent=passHits+' / '+total+' correctas · '+pct+'% global';
   const expectedName=localizedPianoNoteName(expected),expectedOct=Math.floor(expected/12)-1;
   const msg=document.getElementById('repertoireMsg');
-  if(msg)msg.textContent=correct
+  const rhythmFeedback=rhythmOk?(pianoLanguage==='pt'?' · pulso certo':' · pulso correcto'):(pianoLanguage==='pt'?' · fora do pulso ('+Math.abs(rhythmErrorMs)+' ms)':' · fuera del pulso ('+Math.abs(rhythmErrorMs)+' ms)');
+  if(msg)msg.textContent=(correct
    ?(pianoLanguage==='pt'?'✓ '+name+oct+' correta ('+(i+1)+'/'+total+').':'✓ '+name+oct+' correcta ('+(i+1)+'/'+total+').')
-   :(pianoLanguage==='pt'?'✗ Você tocou '+name+oct+'; o esperado era '+expectedName+expectedOct+'. O aplicativo registrou o erro; continue.':'✗ Tocaste '+name+oct+'; se esperaba '+expectedName+expectedOct+'. La app registró el error; continuá.');
+   :(pianoLanguage==='pt'?'✗ Você tocou '+name+oct+'; o esperado era '+expectedName+expectedOct+'. O aplicativo registrou o erro; continue.':'✗ Tocaste '+name+oct+'; se esperaba '+expectedName+expectedOct+'. La app registró el error; continuá.'))+rhythmFeedback;
   const summary=bandPracticeResults.map((x,j)=>{
    const expectedLabel=localizedPianoNoteName(x.expected)+(Math.floor(x.expected/12)-1);
-   return (j+1)+'. '+x.name+x.oct+' '+(x.correct?'✓':(pianoLanguage==='pt'?'✗ · esperado ':'✗ · se esperaba ')+expectedLabel);
+   const pitch=x.correct?'✓':(pianoLanguage==='pt'?'✗ · esperado ':'✗ · se esperaba ')+expectedLabel;
+   const rhythm=typeof x.rhythmOk==='boolean'?(x.rhythmOk?' · ♪':' · ritmo '+Math.abs(x.rhythmErrorMs||0)+' ms'):'';
+   return (j+1)+'. '+x.name+x.oct+' '+pitch+rhythm;
   }).join('\n');
   if(history){history.textContent=summary;history.classList.add('band-feedback-list')}
   if(bandPracticeResults.length>=target){
