@@ -438,10 +438,13 @@
  try{
   state=clone(defaultState);state.repertoireAttempts={};state.repertoireSessions={};state.repertoireMilestones={};
   repertoirePiece={id:'band-test',title:'Prueba de banda',notes:[60,62],dur:[1,1],tempo:72};
-  repertoireStage=0;repertoireInput=[];repertoireTimes=[];repertoirePlayedHistory=[];bandPracticeResults=[];bandPracticeActive=true;repertoireStarted=true;bandPracticeTimer=null;bandPracticeTotalBeats=8;bandPracticeElapsedBeats=0;bandPracticeCurrentTempo=72;bandPracticeTempoAt=performance.now();
+  repertoireStage=0;repertoireInput=[];repertoireTimes=[];repertoirePlayedHistory=[];bandPracticeResults=[];bandPracticeActive=true;repertoireStarted=true;bandPracticeTimer=null;bandPracticeTotalBeats=8;bandPracticeElapsedBeats=0;bandPracticeCurrentTempo=72;bandPracticeTempoAt=performance.now();bandPracticeRunExpectedBeats=0;
   registerRepertoireNote(61);
   assert(bandPracticeResults.length===1&&!bandPracticeResults[0].correct&&bandPracticeResults[0].expected===60,'un error bloqueó o no registró la primera posición');
-  registerRepertoireNote(62);registerRepertoireNote(60);registerRepertoireNote(62);
+  assert(bandPracticeResults[0].rhythmOk===true,'no evaluó el primer ataque contra el pulso');
+  bandPracticeElapsedBeats=1;bandPracticeTempoAt=performance.now();registerRepertoireNote(62);
+  bandPracticeElapsedBeats=2;bandPracticeTempoAt=performance.now();registerRepertoireNote(60);
+  bandPracticeElapsedBeats=3;bandPracticeTempoAt=performance.now();registerRepertoireNote(62);
   assert(bandPracticeActive&&repertoireStarted,'la banda se detuvo antes de completar su duración musical');
   assert(bandPracticeResults.length===4,'no registró los cuatro ataques de las dos pasadas');
   registerRepertoireNote(60);assert(bandPracticeResults.length===4,'aceptó notas extra después de completar las dos pasadas');
@@ -452,6 +455,7 @@
   const attempt=state.repertoireAttempts['band-test']?.[0],session=state.repertoireSessions['band-test'];
   assert(attempt&&attempt.results.length===4&&attempt.correct===3&&attempt.total===4,'no guardó los cuatro ataques y el porcentaje de dos pasadas');
   assert(attempt.results[0].correct===false&&attempt.results[0].expected===60&&attempt.results[1].correct===true,'el historial no distingue nota incorrecta y correcta');
+  assert(attempt.rhythmAccuracy===100&&attempt.rhythmTotal===4&&attempt.results.every(x=>x.rhythmOk),'la banda no guardó una evaluación rítmica independiente de la altura');
   assert(session?.mode==='band-complete'&&session.results.length===4,'la sesión completa no quedó persistida como completada');
   const oldTempoOverride=repertoireTempoOverride;bandPracticeActive=true;repertoireStarted=true;bandPracticeTotalBeats=12;bandPracticeElapsedBeats=0;bandPracticeCurrentTempo=60;bandPracticeTempoAt=performance.now()-1000;setRepertoireTempo(120);
   assert(bandPracticeElapsedBeats>=.9&&bandPracticeCurrentTempo===120&&bandPracticeTimer!==null,'el cambio de BPM no recalculó el tiempo restante de la sesión');
