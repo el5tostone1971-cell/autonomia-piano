@@ -750,7 +750,7 @@
   assert(arrangement.includes('for(let count=0;count<4;count++)')&&arrangement.includes('repertoirePulse()'),'la guía no da cuatro pulsos de entrada antes de la melodía');
   assert(arrangement.includes('repertoirePlaybackTempo(mode,restoreTempo)'),'la guía no aplica el modo de velocidad seleccionado');
   assert(arrangement.includes("mode==='slow'&&getRepertoireTempo()===playbackTempo"),'la reproducción lenta no restaura el tempo anterior al terminar');
-  assert(view.includes("playFullArrangement('slow')")&&view.includes('Escuchar lento (70%)'),'la pantalla no ofrece escuchar la pieza lentamente');
+  assert(view.includes("playFullArrangement('slow')")&&view.includes('Escuchar lento (70%)')&&view.includes('Ouvir devagar (70%)'),'la pantalla no ofrece escuchar la pieza lentamente en ES/PT');
   pass('Repertorio · escucha guiada y tempo lento','incluye conteo de cuatro pulsos, reproducción al 70% y retorno al tempo elegido');
  }catch(e){fail('Repertorio · escucha guiada y tempo lento',e)}
  
