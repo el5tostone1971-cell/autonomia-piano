@@ -310,19 +310,24 @@
  }catch(e){fail('Canciones MIDI · feedback correctivo',e)}
 
  // Stopping imported MIDI playback must release sustain and all notes on every channel.
- const previousStopOutput=midiOutput,previousStopPractice=importedSongPractice,previousStopGod=state.god;
+ const previousStopOutput=midiOutput,previousStopPractice=importedSongPractice,previousStopGod=state.god,previousToneSources=window._autonomiaToneSources;
+ const localToneStops=[];
  try{
   const sent=[];midiOutput={id:'stop-test-output',send:(message,at)=>sent.push({message,at})};
+  window._autonomiaToneSources=new Set([{stop:()=>localToneStops.push('pause')}]);
   state.god={...(state.god||{}),library:[{id:'stop-test-song',source:'midi',data:{sequence:[{midi:60,startMs:0,durationMs:500,track:0}]}}]};
   importedSongPractice={songId:'stop-test-song',index:0,playing:true,paused:false,startedAt:Date.now()-300,tempoScale:.75,playToken:0,waitGroup:[],currentNotes:[]};
   pauseImportedSongPractice();
   assert(importedSongPractice.paused===true&&importedSongPractice.playing===false,'pausar no actualizó el estado de reproducción');
   assert(sent.length===32&&sent.every(x=>x.message[1]===64||x.message[1]===123),'pausar no liberó sustain y notas en los 16 canales');
+  assert(localToneStops.join(',')==='pause'&&window._autonomiaToneSources.size===0,'pausar no detuvo el audio local ya iniciado');
+  window._autonomiaToneSources=new Set([{stop:()=>localToneStops.push('stop')}]);
   sent.length=0;stopImportedSongPlayback();
   assert(importedSongPractice.playing===false&&importedSongPractice.paused===false,'detener no cerró el estado de reproducción');
   assert(sent.length===32&&sent.every(x=>x.message[1]===64||x.message[1]===123),'detener no liberó sustain y notas en los 16 canales');
-  pass('Canciones MIDI · pausa y detención segura','pausa/detención limpian timers y liberan sustain y notas en 16 canales');
- }catch(e){fail('Canciones MIDI · pausa y detención segura',e)}finally{midiOutput=previousStopOutput;importedSongPractice=previousStopPractice;state.god=previousStopGod}
+  assert(localToneStops.join(',')==='pause,stop'&&window._autonomiaToneSources.size===0,'detener no cortó el audio local ya iniciado');
+  pass('Canciones MIDI · pausa y detención segura','pausa/detención cortan audio local, liberan sustain y notas en los 16 canales');
+ }catch(e){fail('Canciones MIDI · pausa y detención segura',e)}finally{midiOutput=previousStopOutput;importedSongPractice=previousStopPractice;state.god=previousStopGod;if(previousToneSources===undefined)delete window._autonomiaToneSources;else window._autonomiaToneSources=previousToneSources}
 
  // Imported MIDI phrase segmentation follows meter and two-bar boundaries.
  try{
