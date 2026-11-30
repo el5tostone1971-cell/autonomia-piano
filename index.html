@@ -3247,8 +3247,9 @@ function backingTrackChord(piece,bar){
   // Rock and roll/blues em Do.
   rp19:[[48,52,58],[48,52,58],[53,57,63],[55,59,65]]
  };
- const defaultProgression=[[48,52,55],[43,47,50],[45,48,52],[41,45,48]];
- return (progressions[piece.id]||defaultProgression)[bar%4];
+ const progression=progressions[piece&&piece.id];
+ if(!progression)throw new Error('No existe progresión armónica explícita para '+(piece&&piece.id||'pieza desconocida'));
+ return progression[((Math.max(0,Number(bar)||0)%progression.length)+progression.length)%progression.length];
 }
 function backingOsc(freq,duration,type,volume,when){
  const c=audio();if(!c)return;
