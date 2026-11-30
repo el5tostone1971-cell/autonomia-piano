@@ -840,6 +840,20 @@
   pass('Persistencia · fusión de respaldos','conserva lecciones, intentos, canciones, diagnósticos, profesor y teoría de dos perfiles');
  }catch(e){fail('Persistencia · fusión de respaldos',e)}
 
+ // Block 4: imported backups are validated and merged without losing local progress.
+ try{
+  const local=clone(defaultState);local.day=5;local.xp=80;local.lessons={l1:true};
+  const incoming=parseImportedProfilePayload({schema:'autonomia-piano-profile',version:40,state:{day:3,xp:40,lessons:{l2:true},god:{imports:[{id:'backup-song',name:'Backup.mid'}]}}});
+  const merged=mergeProgressStates(local,incoming);
+  assert(merged.lessons.l1&&merged.lessons.l2,'la importación eliminó una lección del perfil local o del respaldo');
+  assert(merged.xp===80&&merged.god.imports.some(x=>x.id==='backup-song'),'la importación perdió XP local o datos del respaldo');
+  let rejected=false;try{parseImportedProfilePayload({schema:'otro-producto',state:{xp:10}})}catch{rejected=true}
+  assert(rejected,'se aceptó un archivo de otro producto');
+  rejected=false;try{parseImportedProfilePayload({schema:'autonomia-piano-profile',state:{lessons:[]}})}catch{rejected=true}
+  assert(rejected,'se aceptó una estructura de progreso dañada');
+  pass('Persistencia · importación segura','valida esquema y estructura, y fusiona el respaldo sin perder progreso local');
+ }catch(e){fail('Persistencia · importación segura',e)}
+
  // Block 4: IndexedDB backup can restore progress independently from localStorage.
  try{
   const originalState=state;
