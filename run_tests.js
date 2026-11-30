@@ -484,6 +484,23 @@
    pass('Bloque 3 · exactitud MIDI entrada/salida','la nota MIDI 61 llega sin transposición y la salida devuelve la misma altura');
   }finally{pressKey=previousPressKey;midiOutput=previousOutput}
  }catch(e){fail('Bloque 3 · exactitud MIDI entrada/salida',e)}
+ // Block 3 · imported MIDI timing must compare note attacks against the song pulse.
+ try{
+  const previous=importedSongPractice;
+  try{
+   importedSongPractice={tempoScale:.5,rhythmLastAt:1000,rhythmLastMs:0,rhythmCorrect:0,rhythmTotal:0,rhythmHistory:[],waitGroupStartMs:500};
+   const onTime=evaluateImportedSongRhythm(2000);
+   assert(onTime&&onTime.offsetMs===0&&onTime.ok,'no reconoció un ataque exactamente a tiempo');
+   importedSongPractice.waitGroupStartMs=1000;
+   const late=evaluateImportedSongRhythm(3400);
+   assert(late&&!late.ok&&late.offsetMs===400,'no detectó un ataque atrasado de 400 ms');
+   importedSongPractice.waitGroupStartMs=1500;
+   const early=evaluateImportedSongRhythm(3900);
+   assert(early&&!early.ok&&early.offsetMs===-500,'no detectó un ataque adelantado de 500 ms');
+   assert(importedSongPractice.rhythmTotal===3&&importedSongPractice.rhythmCorrect===1,'no acumuló correctamente las tres evaluaciones rítmicas');
+   pass('Canciones MIDI · evaluación de pulso','compara ataques con el tempo importado, mide desvíos en ms y distingue aciertos, adelantos y atrasos');
+  }finally{importedSongPractice=previous}
+ }catch(e){fail('Canciones MIDI · evaluación de pulso',e)}
  // Block 3 · repertorio: los 19 grooves, subdivisión y armonía.
  try{
   const ids=repertoireLibrary.map(piece=>piece.id);
