@@ -309,6 +309,22 @@
   pass('Canciones MIDI · feedback correctivo','registra el error, mantiene el objetivo y avanza solamente tras la corrección');
  }catch(e){fail('Canciones MIDI · feedback correctivo',e)}
 
+ // Stopping imported MIDI playback must release sustain and all notes on every channel.
+ try{
+  const previousOutput=midiOutput,previousPractice=importedSongPractice,previousGod=state.god;
+  const sent=[];midiOutput={id:'stop-test-output',send:(message,at)=>sent.push({message,at})};
+  state.god={...(state.god||{}),library:[{id:'stop-test-song',source:'midi',data:{sequence:[{midi:60,startMs:0,durationMs:500,track:0}]}}]};
+  importedSongPractice={songId:'stop-test-song',index:0,playing:true,paused:false,startedAt:Date.now()-300,tempoScale:.75,playToken:0,waitGroup:[],currentNotes:[]};
+  pauseImportedSongPractice();
+  assert(importedSongPractice.paused===true&&importedSongPractice.playing===false,'pausar no actualizó el estado de reproducción');
+  assert(sent.length===32&&sent.every(x=>x.message[1]===64||x.message[1]===123),'pausar no liberó sustain y notas en los 16 canales');
+  sent.length=0;stopImportedSongPlayback();
+  assert(importedSongPractice.playing===false&&importedSongPractice.paused===false,'detener no cerró el estado de reproducción');
+  assert(sent.length===32&&sent.every(x=>x.message[1]===64||x.message[1]===123),'detener no liberó sustain y notas en los 16 canales');
+  midiOutput=previousOutput;importedSongPractice=previousPractice;state.god=previousGod;
+  pass('Canciones MIDI · pausa y detención segura','pausa/detención limpian timers y liberan sustain y notas en 16 canales');
+ }catch(e){fail('Canciones MIDI · pausa y detención segura',e)}
+
  // Imported MIDI phrase segmentation follows meter and two-bar boundaries.
  try{
   const seq=Array.from({length:20},(_,i)=>({midi:60+(i%5),startMs:i*500,durationMs:350}));
