@@ -3277,14 +3277,35 @@ function backingHat(when){
  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(.035,when+.003);g.gain.exponentialRampToValueAtTime(.0001,when+.03);src.connect(g).connect(c.destination);trackPlaybackSource(src,'_autonomiaBackingSources');src.start(when);
 }
 function repertoireGroove(pieceId,beat,eighth){
- // Patrones de compás 4/4: cada valor representa un ataque de corchea (0 y 1 = pulso).
+ // Cada posición representa una corchea de un compás 4/4 (0-7).
+ // Cada pieza tiene un patrón explícito: no se recicla un ritmo genérico para otros géneros.
  const patterns={
-  rp1:{kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,4,7],bass:[0,2,4,6]},
-  rp2:{kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,2,4,6],bass:[0,4]},
-  rp3:{kick:[0],snare:[4],hat:[0,2,4,6],chord:[0,4],bass:[0,4]}
+  // Estudios iniciales: pop/piano, con densidad creciente.
+  rp1:{style:'piano-pop',kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,4],bass:[0,2,4,6]},
+  rp2:{style:'pop',kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,2,4,6],bass:[0,4]},
+  rp3:{style:'pop-light',kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,4],bass:[0,4]},
+  rp4:{style:'ballad',kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,4],bass:[0,2,4,6]},
+  rp5:{style:'pop-syncopated',kick:[0,3,4,7],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,3,4,7],bass:[0,2,4,6]},
+  rp6:{style:'pop-eighths',kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,2,4,6],bass:[0,4]},
+  rp7:{style:'piano-pop',kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,4],bass:[0,2,4,6]},
+  rp8:{style:'pop-chords',kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,2,4,6],bass:[0,4]},
+  rp9:{style:'ballad',kick:[0,4],snare:[2,6],hat:[0,2,4,6],chord:[0,4],bass:[0,4]},
+  // Repertorio de estilos.
+  rp10:{style:'samba',kick:[0,3,4,7],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,2,3,4,6,7],bass:[0,2,4,6]},
+  rp11:{style:'pop',kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,4],bass:[0,2,4,6]},
+  rp12:{style:'rock',kick:[0,3,4,6],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,3,4,6],bass:[0,2,4,6]},
+  rp13:{style:'cumbia',kick:[0,3,4,7],snare:[2,6],hat:[0,2,4,6],chord:[0,2,4,6],bass:[0,3,4,7]},
+  rp14:{style:'rock-roll',kick:[0,3,4,6],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,2,4,6],bass:[0,2,4,6]},
+  rp15:{style:'brasil-pop',kick:[0,4,6],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,3,4,7],bass:[0,2,4,6]},
+  rp16:{style:'bossa-nova',kick:[0,3,4,7],snare:[2,6],hat:[1,3,5,7],chord:[0,2,3,4,6,7],bass:[0,3,4,7]},
+  rp17:{style:'samba',kick:[0,3,4,7],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,2,3,4,6,7],bass:[0,2,4,6]},
+  rp18:{style:'cumbia',kick:[0,3,4,7],snare:[2,6],hat:[0,2,4,6],chord:[0,2,4,6],bass:[0,3,4,7]},
+  rp19:{style:'rock-roll',kick:[0,3,4,6],snare:[2,6],hat:[0,1,2,3,4,5,6,7],chord:[0,2,4,6],bass:[0,2,4,6]}
  };
- const p=patterns[pieceId]||patterns.rp1,step=beat*2+eighth;
- return {kick:p.kick.includes(step),snare:p.snare.includes(step),hat:p.hat.includes(step),chord:p.chord.includes(step),bass:p.bass.includes(step),step};
+ const p=patterns[pieceId];
+ if(!p)throw new Error('No existe patrón rítmico explícito para '+pieceId);
+ const step=((Math.max(0,Number(beat)||0)%4)*2)+(Number(eighth)===1?1:0);
+ return {style:p.style,kick:p.kick.includes(step),snare:p.snare.includes(step),hat:p.hat.includes(step),chord:p.chord.includes(step),bass:p.bass.includes(step),step};
 }
 function backingTrackStep(token){
  if(token!==backingTrackToken||!repertoirePiece)return;
