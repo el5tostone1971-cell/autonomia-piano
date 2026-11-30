@@ -828,13 +828,16 @@
  // Block 4: merging two partial backups must retain progress from both devices.
  try{
   const a=clone(defaultState),b=clone(defaultState);
-  a.day=2;a.lessons={l1:true};a.repertoireAttempts={rp1:[{at:'2026-11-16T10:00:00.000Z',accuracy:70}]};a.god.music={tracks:[{id:'song-a',name:'A.mid',sequence:[{midi:60}]}],songPractice:{}};
-  b.day=3;b.lessons={l2:true};b.repertoireAttempts={rp1:[{at:'2026-11-17T10:00:00.000Z',accuracy:90}]};b.god.music={tracks:[{id:'song-b',name:'B.mid',sequence:[{midi:64}]}],songPractice:{}};
+  a.day=2;a.lessons={l1:true};a.repertoireAttempts={rp1:[{at:'2026-11-16T10:00:00.000Z',accuracy:70}]};a.god.music={tracks:[{id:'song-a',name:'A.mid',sequence:[{midi:60}]}],songPractice:{}};a.diagnostics={counts:{late:3,note:1},history:[{at:'2026-11-16T10:00:00.000Z',type:'late',msg:'atraso'}],adaptiveRuns:2,adaptiveLast:'2026-11-16T10:00:00.000Z',last:'perfil A'};a.teacher={history:[{at:'2026-11-16T10:00:00.000Z',topic:'ritmo'}],lastTopic:'ritmo A',lastAt:'2026-11-16T10:00:00.000Z'};a.theory.practice={t1:{at:'2026-11-16T10:00:00.000Z',score:70}};
+  b.day=3;b.lessons={l2:true};b.repertoireAttempts={rp1:[{at:'2026-11-17T10:00:00.000Z',accuracy:90}]};b.god.music={tracks:[{id:'song-b',name:'B.mid',sequence:[{midi:64}]}],songPractice:{}};b.diagnostics={counts:{late:2,early:4},history:[{at:'2026-11-17T10:00:00.000Z',type:'early',msg:'adelanto'}],adaptiveRuns:4,adaptiveLast:'2026-11-17T10:00:00.000Z',last:'perfil B'};b.teacher={history:[{at:'2026-11-17T10:00:00.000Z',topic:'armonía'}],lastTopic:'armonía B',lastAt:'2026-11-17T10:00:00.000Z'};b.theory.practice={t2:{at:'2026-11-17T10:00:00.000Z',score:90}};
   const merged=mergeProgressStates(a,b);
   assert(merged.lessons.l1&&merged.lessons.l2,'la fusión perdió lecciones completadas en uno de los perfiles');
   assert(merged.repertoireAttempts.rp1?.length===2,'la fusión no conservó ambos intentos de repertorio');
   assert(merged.god.music.tracks.some(x=>x.id==='song-a')&&merged.god.music.tracks.some(x=>x.id==='song-b'),'la fusión perdió una canción importada');
-  pass('Persistencia · fusión de respaldos','conserva lecciones, intentos y canciones importadas de dos perfiles parciales');
+  assert(merged.diagnostics.counts.late===3&&merged.diagnostics.counts.early===4&&merged.diagnostics.history.length===2,'la fusión perdió estadísticas o historial de diagnóstico');
+  assert(merged.teacher.history.length===2&&merged.teacher.lastTopic==='armonía B','la fusión perdió historial o tema reciente del profesor');
+  assert(merged.theory.practice.t1&&merged.theory.practice.t2,'la fusión perdió prácticas de teoría de ambos perfiles');
+  pass('Persistencia · fusión de respaldos','conserva lecciones, intentos, canciones, diagnósticos, profesor y teoría de dos perfiles');
  }catch(e){fail('Persistencia · fusión de respaldos',e)}
 
  // Block 4: IndexedDB backup can restore progress independently from localStorage.
