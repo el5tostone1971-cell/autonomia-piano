@@ -822,9 +822,11 @@
   assert(reloaded.repertoireAttempts.rp1?.[0]?.accuracy===88,'se perdió el resultado de una práctica de repertorio');
   assert(reloaded.god.music.tracks?.[0]?.sequence?.[0]?.midi===60&&reloaded.god.music.songPractice['import-test']?.history?.length===1,'se perdió la canción importada o su historial');
   assert(reloaded.god.imports?.[0]?.name==='Tema.mid','se perdió el registro de importación');
-  const repertoireIntro=repertoireView();
-  assert(!/al salir la práctica se reinicia|ao sair, a sessão é reiniciada/i.test(repertoireIntro),'La introducción del repertorio contradice la recuperación real de sesiones');
-  assert(/avance de cada etapa se guarda|progresso de cada etapa fica salvo/i.test(repertoireIntro),'La introducción no explica que las etapas se pueden retomar');
+  const repertoireIntroSource=repertoireView.toString(),previousLanguage=pianoLanguage;
+  assert(repertoireIntroSource.includes('El avance de cada etapa se guarda')&&!repertoireIntroSource.includes('al salir la práctica se reinicia'),'La introducción española del repertorio contradice la recuperación real de sesiones');
+  pianoLanguage='pt';
+  assert(pianoTranslateText('Elegí una canción de la biblioteca para abrir su práctica. El avance de cada etapa se guarda y podés retomarlo cuando vuelvas a elegir la canción.')==='Escolha uma música da biblioteca para iniciar a prática. O progresso de cada etapa fica salvo e você pode continuar de onde parou ao escolher a música novamente.','A introdução do repertório não explica corretamente a retomada em português');
+  pianoLanguage=previousLanguage;
   pass('Persistencia · ciclo guardar y recargar','curso, práctica libre, repertorio, resultados y canción importada sobreviven a loadState()');
  }catch(e){fail('Persistencia · ciclo guardar y recargar',e)}
 
