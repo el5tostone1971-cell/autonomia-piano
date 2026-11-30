@@ -517,7 +517,7 @@
     assert(timerRecords.size===1,'no se registró el note-off pendiente antes de detener la salida');
     silenceMIDIOutput(midiOutput);
     assert(timerRecords.size===0&&midiOutputNoteOffTimers.size===0,'silenciar la salida no canceló los note-off futuros');
-    assert(sent.filter(message=>message[1]===64||message[1]===123).length===32,'silenciar la salida no liberó sustain y notas en los 16 canales');
+    assert(sent.filter(message=>(message[0]&0xF0)===0xB0&&(message[1]===64||message[1]===123)).length===32,'silenciar la salida no liberó sustain y notas en los 16 canales');
    }finally{window.setTimeout=originalSetTimeout;window.clearTimeout=originalClearTimeout;midiOutputNoteOffTimers.clear()}
    midiOutput={id:'midi-test-output-2',send:message=>{}};
    midiNoteOff(61,0,'midi');
