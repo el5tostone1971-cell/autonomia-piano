@@ -601,6 +601,30 @@
    importedSongPractice=previousPractice;state.god=previousGod;
   }
  }catch(e){fail('Canciones MIDI · metrónomo de aprendizaje',e)}
+ // Block 3 · imported-song metronome preference persists and restart returns to guided practice.
+ try{
+  const previousPractice=importedSongPractice,previousGod=state.god,previousShow=showHTML,previousWait=startImportedSongWait,previousStop=stopImportedSongPlayback,previousSaveState=saveState,previousRender=renderImportedSongHistory;
+  try{
+   state.god={...(state.god||{}),library:[{id:'restart-test',source:'mid',data:{tempo:100,meter:{numerator:4,denominator:4},sequence:[{midi:60,startMs:0,durationMs:400}]}}],music:{songPractice:{'restart-test':{index:1,correct:2,errors:1,metronomeEnabled:false}}}};
+   showHTML=()=>{};stopImportedSongPlayback=()=>{importedSongPractice.waiting=false;importedSongPractice.playing=false};startImportedSongWait=()=>{importedSongPractice.waiting=true;importedSongPractice.mode='wait'};
+   saveState=()=>{};renderImportedSongHistory=()=>{};
+   startImportedSongPractice('restart-test');
+   assert(importedSongPractice.metronomeEnabled===false,'al reabrir la canción se perdió la preferencia de metrónomo silenciado');
+   assert(importedSongPractice.waiting&&importedSongPractice.mode==='wait','la práctica no inició esperando la primera nota');
+   restartImportedSongPractice();
+   assert(importedSongPractice.index===0,'reiniciar no volvió al comienzo de la canción');
+   assert(importedSongPractice.waiting&&importedSongPractice.mode==='wait','reiniciar dejó la práctica detenida sin una nota objetivo');
+   importedSongPractice.metronomeEnabled=true;
+   saveImportedSongPractice();
+   assert(state.god.music.songPractice['restart-test'].metronomeEnabled===true,'no guardó la preferencia de metrónomo activado');
+   importedSongPractice.metronomeEnabled=false;
+   saveImportedSongPractice();
+   assert(state.god.music.songPractice['restart-test'].metronomeEnabled===false,'no guardó la preferencia de metrónomo silenciado');
+   pass('Canciones MIDI · reinicio y preferencia de pulso','reiniciar vuelve a la primera nota y conserva el estado del metrónomo al reabrir');
+  }finally{
+   importedSongPractice=previousPractice;state.god=previousGod;showHTML=previousShow;startImportedSongWait=previousWait;stopImportedSongPlayback=previousStop;saveState=previousSaveState;renderImportedSongHistory=previousRender;
+  }
+ }catch(e){fail('Canciones MIDI · reinicio y preferencia de pulso',e)}
  // Block 3 · repertorio: los 19 grooves, subdivisión y armonía.
  try{
   const ids=repertoireLibrary.map(piece=>piece.id);
