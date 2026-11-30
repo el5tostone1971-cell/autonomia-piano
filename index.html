@@ -3787,7 +3787,7 @@ function selectMIDIOutput(id){if(!midiAccess)return;const next=[...midiAccess.ou
 function playPianoNote(n,d=.3){
  if(!midiOutput){tone(n,d);return}
  try{
-  const output=midiOutput,channel=0,note=Math.max(0,Math.min(127,Math.round(Number(n)))),key=String(output.id||'midi-output')+':'+channel+':'+note,now=performance.now(),previous=midiOutputNoteOffTimers.get(key),dueAt=Math.max(previous?.dueAt||0,now+Math.max(80,Number(d)*1000));
+  const output=midiOutput,channel=0,note=Math.max(0,Math.min(127,Math.round(Number(n)||0))),key=String(output.id||'midi-output')+':'+channel+':'+note,now=performance.now(),previous=midiOutputNoteOffTimers.get(key),durationMs=Math.max(80,(Number.isFinite(Number(d))?Number(d):.3)*1000),dueAt=Math.max(previous?.dueAt||0,now+durationMs);
   if(previous)clearTimeout(previous.timer);
   output.send([0x90|channel,note,90]);
   const timer=setTimeout(()=>{
