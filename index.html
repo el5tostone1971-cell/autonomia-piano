@@ -326,6 +326,26 @@ function mergeProgressStates(base,incoming){
  out.theory=out.theory||{completed:{},xp:0};out.theory.completed=Object.assign({},a.theory?.completed||{},b.theory?.completed||{});
  for(const id of new Set([...Object.keys(a.theory?.completed||{}),...Object.keys(b.theory?.completed||{})]))out.theory.completed[id]=!!(a.theory?.completed?.[id]||b.theory?.completed?.[id]);
  out.theory.xp=Math.max(Number(a.theory?.xp)||0,Number(b.theory?.xp)||0);
+ out.theory.practice={...(a.theory?.practice||{}),...(b.theory?.practice||{})};
+ for(const id of new Set([...Object.keys(a.theory?.practice||{}),...Object.keys(b.theory?.practice||{})])){
+  const x=a.theory?.practice?.[id],y=b.theory?.practice?.[id];
+  if(x&&y&&typeof x==='object'&&typeof y==='object')out.theory.practice[id]=String(x.updatedAt||x.at||'')>String(y.updatedAt||y.at||'')?x:y;
+ }
+ out.diagnostics=Object.assign({},a.diagnostics||{},b.diagnostics||{});
+ out.diagnostics.counts={...(a.diagnostics?.counts||{}),...(b.diagnostics?.counts||{})};
+ for(const key of new Set([...Object.keys(a.diagnostics?.counts||{}),...Object.keys(b.diagnostics?.counts||{})]))out.diagnostics.counts[key]=Math.max(Number(a.diagnostics?.counts?.[key])||0,Number(b.diagnostics?.counts?.[key])||0);
+ out.diagnostics.history=[...(a.diagnostics?.history||[]),...(b.diagnostics?.history||[])];
+ out.diagnostics.history=[...new Map(out.diagnostics.history.map(x=>[String(x.at||'')+'|'+String(x.type||'')+'|'+String(x.msg||''),x])).values()].sort((x,y)=>String(x.at||'').localeCompare(String(y.at||''))).slice(-30);
+ const diagNewest=String(a.diagnostics?.adaptiveLast||a.diagnostics?.lastAt||'')>String(b.diagnostics?.adaptiveLast||b.diagnostics?.lastAt||'')?a.diagnostics:b.diagnostics;
+ out.diagnostics.last=diagNewest?.last||out.diagnostics.last||'';
+ out.diagnostics.adaptiveRuns=Math.max(Number(a.diagnostics?.adaptiveRuns)||0,Number(b.diagnostics?.adaptiveRuns)||0);
+ out.diagnostics.adaptiveLast=[a.diagnostics?.adaptiveLast,b.diagnostics?.adaptiveLast].filter(Boolean).sort().pop()||'';
+ out.teacher={...(a.teacher||{}),...(b.teacher||{})};
+ out.teacher.history=[...(a.teacher?.history||[]),...(b.teacher?.history||[])];
+ out.teacher.history=[...new Map(out.teacher.history.map(x=>[String(x.at||'')+'|'+String(x.topic||x.question||x.text||''),x])).values()].sort((x,y)=>String(x.at||'').localeCompare(String(y.at||''))).slice(-20);
+ const teacherNewest=String(a.teacher?.lastAt||'')>String(b.teacher?.lastAt||'')?a.teacher:b.teacher;
+ out.teacher.lastTopic=teacherNewest?.lastTopic||out.teacher.lastTopic||'';
+
  out.repertoireProgress=Object.assign({},a.repertoireProgress||{},b.repertoireProgress||{});
  for(const id of new Set([...Object.keys(a.repertoireProgress||{}),...Object.keys(b.repertoireProgress||{})]))out.repertoireProgress[id]=Math.max(Number(a.repertoireProgress?.[id])||0,Number(b.repertoireProgress?.[id])||0);
  out.repertoireMilestones=Object.assign({},a.repertoireMilestones||{},b.repertoireMilestones||{});
