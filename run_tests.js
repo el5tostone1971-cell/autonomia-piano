@@ -660,17 +660,20 @@
   pass('Repertorio original · biblioteca validada',repertoireLibrary.length+' piezas con notas y duraciones alineadas, tempo válido y extensión compatible con el teclado de 61 teclas');
  }catch(e){fail('Repertorio original · biblioteca validada',e)}
 
- // Point 3: when an external MIDI output is selected, app playback must sound through the piano.
+ // Point 3: when an external MIDI output is selected, playback sends an immediate note-on and a timed note-off.
  try{
   const previousOutput=midiOutput,sent=[];
-  midiOutput={send:(message,when)=>sent.push({message:Array.from(message),when})};
+  midiOutput={id:'test-midi-output',send:(message,when)=>sent.push({message:Array.from(message),when})};
   const midiTestStartedAt=performance.now();tone(60,.25);
-  assert(sent.length===2,'la reproducción no envió note-on y note-off al piano MIDI');
+  assert(sent.length===1,'la reproducción no envió el note-on inmediato al piano MIDI');
   assert(sent[0].message.join(',')==='144,60,90','el piano no recibió Do central con note-on');
+  assert(!midiOutputNoteOffTimers.size,'no se registró la liberación temporizada de la nota');
+  await new Promise(resolve=>setTimeout(resolve,290));
+  assert(sent.length===2,'la reproducción no envió el note-off al finalizar la duración');
   assert(sent[1].message.join(',')==='128,60,0','el piano no recibió note-off para liberar la tecla');
-  assert(Number.isFinite(sent[1].when)&&sent[1].when>=midiTestStartedAt+200,'el note-off no quedó programado después del ataque');
+  assert(midiOutputNoteOffTimers.size===0,'el temporizador de note-off no se limpió tras ejecutarse');
   midiOutput=previousOutput;
-  pass('MIDI · salida al piano físico','la reproducción envía note-on/note-off al dispositivo elegido en vez de sonar solo en la notebook');
+  pass('MIDI · salida al piano físico','la reproducción envía note-on inmediato y note-off temporizado al dispositivo elegido');
  }catch(e){fail('MIDI · salida al piano físico',e);midiOutput=null}
 
 
