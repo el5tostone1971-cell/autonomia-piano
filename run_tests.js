@@ -485,6 +485,8 @@
    const steps=Array.from({length:8},(_,i)=>repertoireGroove(piece.id,Math.floor(i/2),i%2));
    assert(steps.every((x,i)=>x.step===i),'el patrón '+piece.id+' no recorre las ocho corcheas del compás');
    for(const key of ['kick','snare','hat','chord','bass'])assert(steps.every(x=>typeof x[key]==='boolean'),piece.id+' no devuelve estado booleano para '+key);
+   for(const key of ['kick','snare','chord','bass'])assert(steps.some(x=>x[key]),piece.id+' no tiene ataques audibles de '+key);
+   assert(steps.every(x=>x.step>=0&&x.step<=7),piece.id+' sale del compás 4/4');
    const chord=backingTrackChord(piece,0);
    assert(Array.isArray(chord)&&chord.length===3&&chord.every(n=>Number.isInteger(n)&&n>=36&&n<=72),piece.id+' no tiene un acorde inicial válido');
    for(let bar=0;bar<4;bar++){
