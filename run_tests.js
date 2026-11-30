@@ -493,7 +493,7 @@
   midiTelemetry.eventsOff=Array.isArray(midiTelemetry.eventsOff)?midiTelemetry.eventsOff:[];
   midiTelemetry.velocitySum=Number(midiTelemetry.velocitySum)||0;midiTelemetry.velocityMax=Number(midiTelemetry.velocityMax)||0;
   try{
-   pressKey=(note,source)=>events.push({note,source});
+   pressKey=(note,source)=>{events.push({note,source});previousPressKey(note,source)};
    midiNoteOn(61,100,0);onMidi({data:[0x90,61,100]});
    assert(events.length===1&&events[0].note===61&&events[0].source==='midi','la entrada MIDI cambió la altura antes de llegar al ejercicio');
    assert(midiTelemetry.lastOn.note===61,'el diagnóstico MIDI no conservó la nota recibida');
@@ -671,7 +671,7 @@
   const midiTestStartedAt=performance.now();tone(60,.25);
   assert(sent.length===1,'la reproducción no envió el note-on inmediato al piano MIDI');
   assert(sent[0].message.join(',')==='144,60,90','el piano no recibió Do central con note-on');
-  assert(!midiOutputNoteOffTimers.size,'no se registró la liberación temporizada de la nota');
+  assert(midiOutputNoteOffTimers.size===1,'no se registró la liberación temporizada de la nota');
   await new Promise(resolve=>setTimeout(resolve,290));
   assert(sent.length===2,'la reproducción no envió el note-off al finalizar la duración');
   assert(sent[1].message.join(',')==='128,60,0','el piano no recibió note-off para liberar la tecla');
