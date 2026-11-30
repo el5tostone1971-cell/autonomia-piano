@@ -158,7 +158,7 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#repertoireMsg').innerText(), /registró el error/i, 'La aplicación no explicó la nota incorrecta');
     await page.evaluate(() => pressKey(64, 'midi'));
     await page.evaluate(() => { pressKey(60, 'midi'); pressKey(62, 'midi'); pressKey(64, 'midi'); });
-    await page.waitForFunction(() => /Canción terminada|Prática concluída/.test(document.getElementById('backingTrackStatus')?.textContent || ''));
+    await page.waitForFunction(() => /Canción terminada|Música concluída/.test(document.getElementById('backingTrackStatus')?.textContent || ''));
     const practiceResult = await page.evaluate(() => ({ count: repertoireInput.length, backing: backingTrackTimer, correct: bandPracticeResults.filter(x => x.correct).length, results: bandPracticeResults.length, summary: document.getElementById('repertoirePlayedNotes')?.textContent || '' }));
     assert.equal(practiceResult.count, 6, 'La práctica con banda no registró las dos pasadas');
     assert.equal(practiceResult.results, 6, 'La práctica no guardó el detalle de cada nota en ambas pasadas');
