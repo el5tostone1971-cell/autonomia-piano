@@ -495,6 +495,26 @@
    }
   }
   assert(styles.has('samba')&&styles.has('bossa-nova')&&styles.has('cumbia')&&styles.has('rock')&&styles.has('rock-roll')&&styles.has('pop'),'faltan perfiles rítmicos de géneros del repertorio');
+  // Afinación y coherencia tonal: las melodías deben permanecer dentro de su escala declarada.
+  const pitchScales={
+   rp1:[0,2,4,5,7,9,11],rp2:[0,2,4,5,7,9,11],rp3:[0,2,4,5,7,9,11],
+   rp4:[0,2,4,5,7,9,11],rp5:[0,2,4,5,7,9,11],rp6:[0,2,4,5,7,9,11],
+   rp7:[0,2,4,5,7,9,11],rp8:[0,2,4,5,7,9,11],rp9:[0,2,4,5,7,9,11],
+   rp10:[0,2,4,5,7,9,11],rp11:[0,2,4,5,7,9,11],
+   rp12:[0,3,5,6,7,10],rp13:[0,2,4,5,7,9,10],
+   rp14:[0,3,5,6,7,10],rp15:[0,2,4,5,7,9,11],
+   rp16:[0,2,4,5,7,9,11],rp17:[0,2,4,5,7,9,11],
+   rp18:[0,2,4,5,7,9,10],rp19:[0,3,5,6,7,10]
+  };
+  for(const piece of repertoireLibrary){
+   const scale=pitchScales[piece.id];
+   assert(Array.isArray(scale),'falta escala musical declarada para '+piece.id);
+   assert(piece.notes.every(note=>scale.includes(note%12)),piece.id+' contiene notas fuera de su escala: '+piece.notes.filter(note=>!scale.includes(note%12)).join(','));
+   assert(piece.notes.length===piece.dur.length,piece.id+' tiene distinta cantidad de notas y duraciones');
+   assert(piece.dur.every(duration=>Number.isFinite(duration)&&duration>0),piece.id+' contiene una duración inválida');
+   const totalBeats=piece.dur.reduce((sum,duration)=>sum+duration,0);
+   assert(totalBeats>0&&Number.isFinite(totalBeats),piece.id+' no tiene duración musical válida');
+  }
   const samba=repertoireGroove('rp10',0,0),bossa=repertoireGroove('rp16',0,0),cumbia=repertoireGroove('rp13',0,0),rock=repertoireGroove('rp12',0,0);
   assert(samba.style==='samba'&&bossa.style==='bossa-nova'&&cumbia.style==='cumbia'&&rock.style==='rock','una pieza no está asignada al género esperado');
   assert(repertoireGroove('rp16',0,0).hat===false&&repertoireGroove('rp16',0,1).hat===true,'la bossa no conserva el patrón de hi-hat desplazado');
