@@ -502,6 +502,8 @@
   assert(backingTrackChord({id:'rp1'},3).join(',')==='41,45,48','Amanecer no cierra la vuelta en Fa mayor');
   let unknownRejected=false;try{repertoireGroove('rp20',0,0)}catch(e){unknownRejected=true}
   assert(unknownRejected,'un ID desconocido recibió silenciosamente un ritmo genérico');
+  let unknownHarmonyRejected=false;try{backingTrackChord({id:'rp20'},0)}catch(e){unknownHarmonyRejected=true}
+  assert(unknownHarmonyRejected,'un ID desconocido recibió silenciosamente una progresión armónica genérica');
   assert(setRepertoireTempo.toString().includes('backingTrackTimer=setTimeout(()=>backingTrackStep(backingTrackToken)'),'El cambio de BPM no reprograma el siguiente pulso del acompañamiento');
   assert(backingTrackStep.toString().includes('for(let eighth=0;eighth<2;eighth++)'),'El acompañamiento no programa las dos subdivisiones por pulso');
   pass('Bloque 3 · sincronismo del repertorio','19/19 piezas con patrón explícito, perfiles de género, ocho corcheas y progresiones armónicas completas');
