@@ -480,8 +480,10 @@
    const sent=[];midiOutput={send:(message)=>sent.push(message)};
    playPianoNote(61,.2);
    assert(sent.length===2&&sent[0][0]===0x90&&sent[0][1]===61&&sent[1][0]===0x80&&sent[1][1]===61,'la salida MIDI no envió note-on/note-off con la misma altura');
-   midiNoteOff(61);
-   pass('Bloque 3 · exactitud MIDI entrada/salida','la nota MIDI 61 llega sin transposición y la salida devuelve la misma altura');
+   midiNoteOff(61,0,'midi');
+    midiTelemetry.active=new Map();onMidi({data:[0x90,64,90],target:{id:'teclado-A'}});onMidi({data:[0x91,64,85],target:{id:'teclado-B'}});assert(midiTelemetry.active.size===2,'dos dispositivos/canales con la misma nota colisionaron');midiNoteOff(64,0,'teclado-A');assert(midiTelemetry.active.size===1&&midiTelemetry.active.has('teclado-B:1:64'),'el note-off de un dispositivo liberó la nota del otro');midiNoteOff(64,1,'teclado-B');
+    onMidi({data:[0x90,67,90],target:{id:'teclado-A'}});onMidi({data:[0x90,67,80],target:{id:'teclado-A'}});assert(midiTelemetry.active.get('teclado-A:0:67')?.length===2,'los note-on repetidos no conservaron ambas duraciones');midiNoteOff(67,0,'teclado-A');assert(midiTelemetry.active.get('teclado-A:0:67')?.length===1,'el primer note-off eliminó todas las pulsaciones repetidas');midiNoteOff(67,0,'teclado-A');
+   pass('Bloque 3 · exactitud MIDI entrada/salida','altura exacta, canales/dispositivos aislados, note-on repetidos y note-off emparejados');
   }finally{pressKey=previousPressKey;midiOutput=previousOutput}
  }catch(e){fail('Bloque 3 · exactitud MIDI entrada/salida',e)}
  // Block 3 · imported MIDI timing must compare note attacks against the song pulse.
