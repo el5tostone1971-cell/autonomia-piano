@@ -741,6 +741,19 @@
   assert(arrangement.includes('for(let pass=0;pass<2;pass++)'),'La guía no ofrece dos pasadas completas');
   pass('Repertorio · melodía con banda y ritmo','La demostración principal usa melodía + bajo + acordes + batería, duraciones y dos pasadas');
  }catch(e){fail('Repertorio · melodía con banda y ritmo',e)}
+ // Block C · guided song listening offers a slower tempo and a clear count-in.
+ try{
+  assert(repertoirePlaybackTempo('normal',100)===100,'la escucha normal alteró el tempo elegido');
+  assert(repertoirePlaybackTempo('slow',100)===70,'la escucha lenta no reduce el tempo al 70%');
+  assert(repertoirePlaybackTempo('slow',50)===45,'la escucha lenta bajó del mínimo permitido');
+  const arrangement=playFullArrangement.toString(),view=repertoireView.toString();
+  assert(arrangement.includes('for(let count=0;count<4;count++)')&&arrangement.includes('repertoirePulse()'),'la guía no da cuatro pulsos de entrada antes de la melodía');
+  assert(arrangement.includes('repertoirePlaybackTempo(mode,restoreTempo)'),'la guía no aplica el modo de velocidad seleccionado');
+  assert(arrangement.includes("mode==='slow'&&getRepertoireTempo()===playbackTempo"),'la reproducción lenta no restaura el tempo anterior al terminar');
+  assert(view.includes("playFullArrangement('slow')")&&view.includes('Escuchar lento (70%)'),'la pantalla no ofrece escuchar la pieza lentamente');
+  pass('Repertorio · escucha guiada y tempo lento','incluye conteo de cuatro pulsos, reproducción al 70% y retorno al tempo elegido');
+ }catch(e){fail('Repertorio · escucha guiada y tempo lento',e)}
+ 
  // Imported MusicXML · preserve real note lengths, rests and simultaneous chord notes.
  try{
   const fixture='<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>2</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note><note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note><note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note><note><rest/><duration>2</duration></note><note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note></measure></part></score-partwise>';
