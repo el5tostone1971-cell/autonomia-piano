@@ -488,16 +488,21 @@
    const hotplugOldAccess=midiAccess,hotplugOldOutput=midiOutput,hotplugOldDevices=midiInputDevices,hotplugOldState=state,hotplugOldSave=saveState,hotplugOldToast=toast;
    try{
     const input={id:'hotplug-input',type:'input',state:'connected',onmidimessage:null};
-    const output={id:'hotplug-output',type:'output',name:'Piano USB',state:'connected',send:()=>{}};
-    midiAccess={inputs:new Map([[input.id,input]]),outputs:new Map([[output.id,output]]),onstatechange:null};
+    const outputMessages=[],replacementMessages=[];
+    const output={id:'hotplug-output',type:'output',name:'Piano USB',state:'connected',send:message=>outputMessages.push(message)};
+    const replacement={id:'hotplug-output-2',type:'output',name:'Piano USB 2',state:'connected',send:message=>replacementMessages.push(message)};
+    midiAccess={inputs:new Map([[input.id,input]]),outputs:new Map([[output.id,output],[replacement.id,replacement]]),onstatechange:null};
     midiInputDevices=new Map();midiOutput=null;state=clone(defaultState);saveState=()=>{};toast=()=>{};
     const initial=syncMIDIConnectionState(false);
-    assert(initial.inputs===1&&initial.outputs===1&&input.onmidimessage===onMidi&&midiOutput===output&&state.midi,'la conexión inicial no registró entrada y salida');
+    assert(initial.inputs===1&&initial.outputs===2&&input.onmidimessage===onMidi&&midiOutput===output&&state.midi,'la conexión inicial no registró entrada y salida');
+    selectMIDIOutput(replacement.id);
+    assert(midiOutput===replacement&&outputMessages.length===32&&outputMessages.every(message=>message[0]>=0xB0&&message[0]<=0xBF&&(message[1]===64||message[1]===123)),'cambiar de salida no liberó pedal y notas del dispositivo anterior');
     input.state='disconnected';midiAccess.inputs.delete(input.id);onMIDIStateChange({port:input});
     assert(input.onmidimessage===null&&!midiInputDevices.has(input.id),'la desconexión dejó un listener MIDI obsoleto');
     assert(state.midi===true,'desconectar la entrada apagó el estado aunque la salida sigue conectada');
-    output.state='disconnected';midiAccess.outputs.delete(output.id);onMIDIStateChange({port:output});
+    replacement.state='disconnected';midiAccess.outputs.delete(replacement.id);onMIDIStateChange({port:replacement});
     assert(midiOutput===null&&state.midi===false,'la desconexión de la salida conservó una salida obsoleta o estado conectado');
+    assert(replacementMessages.length===32&&replacementMessages.every(message=>message[1]===64||message[1]===123),'la desconexión no envió liberación de pedal y todas las notas al dispositivo');
     input.state='connected';midiAccess.inputs.set(input.id,input);onMIDIStateChange({port:input});
     assert(input.onmidimessage===onMidi&&midiInputDevices.has(input.id)&&state.midi===true,'la reconexión no volvió a registrar el listener');
     pass('MIDI · conexión y desconexión en caliente','listeners limpiados, salida obsoleta descartada y reconexión restaurada');
