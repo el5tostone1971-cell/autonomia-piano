@@ -3753,6 +3753,7 @@ async function connectMIDI(){
    midiAccess.onstatechange=null;
    for(const input of midiInputDevices.values())if(input.onmidimessage===onMidi)input.onmidimessage=null;
    midiInputDevices.clear();
+   midiOutput=null;
   }
   midiAccess=access;
   midiAccess.onstatechange=onMIDIStateChange;
