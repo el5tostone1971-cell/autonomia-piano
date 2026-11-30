@@ -822,6 +822,9 @@
   assert(reloaded.repertoireAttempts.rp1?.[0]?.accuracy===88,'se perdió el resultado de una práctica de repertorio');
   assert(reloaded.god.music.tracks?.[0]?.sequence?.[0]?.midi===60&&reloaded.god.music.songPractice['import-test']?.history?.length===1,'se perdió la canción importada o su historial');
   assert(reloaded.god.imports?.[0]?.name==='Tema.mid','se perdió el registro de importación');
+  const repertoireIntro=repertoireView();
+  assert(!/al salir la práctica se reinicia|ao sair, a sessão é reiniciada/i.test(repertoireIntro),'La introducción del repertorio contradice la recuperación real de sesiones');
+  assert(/avance de cada etapa se guarda|progresso de cada etapa fica salvo/i.test(repertoireIntro),'La introducción no explica que las etapas se pueden retomar');
   pass('Persistencia · ciclo guardar y recargar','curso, práctica libre, repertorio, resultados y canción importada sobreviven a loadState()');
  }catch(e){fail('Persistencia · ciclo guardar y recargar',e)}
 
