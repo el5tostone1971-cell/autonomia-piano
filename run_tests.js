@@ -504,7 +504,7 @@
    rp12:[0,3,5,6,7,10],rp13:[0,2,4,5,7,9,10],
    rp14:[0,3,5,6,7,10],rp15:[0,2,4,5,7,9,11],
    rp16:[0,2,4,5,7,9,11],rp17:[0,2,4,5,7,9,11],
-   rp18:[0,2,4,5,7,9,10],rp19:[0,3,5,6,7,10]
+   rp18:[0,2,4,5,7,9,10],rp19:[0,3,5,6,7,9,10] // C blues + sexta mayor de color
   };
   for(const piece of repertoireLibrary){
    const scale=pitchScales[piece.id];
