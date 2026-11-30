@@ -497,13 +497,33 @@
    midiNoteOn(61,100,0);onMidi({data:[0x90,61,100]});
    assert(events.length===1&&events[0].note===61&&events[0].source==='midi','la entrada MIDI cambió la altura antes de llegar al ejercicio');
    assert(midiTelemetry.lastOn.note===61,'el diagnóstico MIDI no conservó la nota recibida');
-   const sent=[];midiOutput={send:(message)=>sent.push(message)};
-   playPianoNote(61,.2);
-   assert(sent.length===2&&sent[0][0]===0x90&&sent[0][1]===61&&sent[1][0]===0x80&&sent[1][1]===61,'la salida MIDI no envió note-on/note-off con la misma altura');
+   const sent=[],timerRecords=new Map(),originalSetTimeout=window.setTimeout,originalClearTimeout=window.clearTimeout;let fakeTimerId=0;
+   try{
+    window.setTimeout=(fn,delay)=>{const id=++fakeTimerId;timerRecords.set(id,{fn,delay});return id};
+    window.clearTimeout=id=>timerRecords.delete(id);
+    midiOutput={id:'midi-test-output',send:message=>sent.push(message)};
+    playPianoNote(61,.2);
+    assert(sent.length===1&&sent[0][0]===0x90&&sent[0][1]===61,'la salida MIDI no envió note-on inmediato');
+    const firstTimer=[...timerRecords.keys()][0],firstDelay=timerRecords.get(firstTimer).delay;
+    playPianoNote(61,.1);
+    assert(sent.length===2&&timerRecords.size===1,'un ataque repetido no reemplazó el note-off pendiente de la misma altura');
+    const extendedDelay=[...timerRecords.values()][0].delay;
+    assert(extendedDelay>=firstDelay-5,'un ataque repetido acortó indebidamente la duración que ya estaba programada');
+    playPianoNote(62,.15);
+    assert(timerRecords.size===2,'dos alturas simultáneas no conservaron sus liberaciones independientes');
+    for(const [id,record] of [...timerRecords]){timerRecords.delete(id);record.fn()}
+    assert(sent.filter(message=>message[0]===0x80).map(message=>message[1]).sort().join(',')==='61,62','los note-off temporizados no liberaron ambas alturas');
+    playPianoNote(64,.3);
+    assert(timerRecords.size===1,'no se registró el note-off pendiente antes de detener la salida');
+    silenceMIDIOutput(midiOutput);
+    assert(timerRecords.size===0&&midiOutputNoteOffTimers.size===0,'silenciar la salida no canceló los note-off futuros');
+    assert(sent.filter(message=>message[1]===64||message[1]===123).length===32,'silenciar la salida no liberó sustain y notas en los 16 canales');
+   }finally{window.setTimeout=originalSetTimeout;window.clearTimeout=originalClearTimeout;midiOutputNoteOffTimers.clear()}
+   midiOutput={id:'midi-test-output-2',send:message=>{}};
    midiNoteOff(61,0,'midi');
     midiTelemetry.active=new Map();onMidi({data:[0x90,64,90],target:{id:'teclado-A'}});onMidi({data:[0x91,64,85],target:{id:'teclado-B'}});assert(midiTelemetry.active.size===2,'dos dispositivos/canales con la misma nota colisionaron');midiNoteOff(64,0,'teclado-A');assert(midiTelemetry.active.size===1&&midiTelemetry.active.has('teclado-B:1:64'),'el note-off de un dispositivo liberó la nota del otro');midiNoteOff(64,1,'teclado-B');
     onMidi({data:[0x90,67,90],target:{id:'teclado-A'}});onMidi({data:[0x90,67,80],target:{id:'teclado-A'}});assert(midiTelemetry.active.get('teclado-A:0:67')?.length===2,'los note-on repetidos no conservaron ambas duraciones');midiNoteOff(67,0,'teclado-A');assert(midiTelemetry.active.get('teclado-A:0:67')?.length===1,'el primer note-off eliminó todas las pulsaciones repetidas');midiNoteOff(67,0,'teclado-A');
-   pass('Bloque 3 · exactitud MIDI entrada/salida','altura exacta, canales/dispositivos aislados, note-on repetidos y note-off emparejados');
+   pass('Bloque 3 · exactitud MIDI entrada/salida','altura exacta, polifonía, ataques repetidos, liberaciones independientes y cancelación segura al detener');
    // MIDI hot-plug: disconnecting devices must release stale handlers and output references.
    const hotplugOldAccess=midiAccess,hotplugOldOutput=midiOutput,hotplugOldDevices=midiInputDevices,hotplugOldState=state,hotplugOldSave=saveState,hotplugOldToast=toast;
    try{
