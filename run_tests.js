@@ -36,8 +36,8 @@
    persistCurrentLessonDraft();
    state=loadState();sepRightInput=[];sepLeftInput=[];
    restoreLessonDraft({id:'l8'});
-   assert.deepEqual(sepRightInput,[60,64],'No recuperó las notas parciales de la mano derecha');
-   assert.deepEqual(sepLeftInput,[48,55],'No recuperó las notas parciales de la mano izquierda');
+   assert(sepRightInput.join(',')==='60,64','No recuperó las notas parciales de la mano derecha');
+   assert(sepLeftInput.join(',')==='48,55','No recuperó las notas parciales de la mano izquierda');
    assert.match(document.getElementById('sepOrderMsg').textContent,/Avance recuperado/i,'No mostró el estado recuperado de la lección');
    pass('Persistencia · borradores de lecciones','recupera ambas manos y el mensaje de avance tras recargar el estado');
   }finally{
