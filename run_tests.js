@@ -575,6 +575,32 @@
    pass('Canciones MIDI · evaluación de pulso','compara ataques con el tempo importado, mide desvíos en ms y distingue aciertos, adelantos y atrasos');
   }finally{importedSongPractice=previous}
  }catch(e){fail('Canciones MIDI · evaluación de pulso',e)}
+ // Block 3 · imported-song phrase practice provides a tempo-accurate metronome.
+ try{
+  const previousPractice=importedSongPractice,previousGod=state.god,previousClick=playImportedSongMetronomeClick,previousSetInterval=window.setInterval,previousClearInterval=window.clearInterval;
+  const scheduled=[],cleared=[],clicks=[];
+  try{
+   state.god={...(state.god||{}),library:[{id:'pulse-test',data:{tempo:120,meter:{numerator:4,denominator:4},sequence:[{midi:60,startMs:0}]}}]};
+   importedSongPractice={songId:'pulse-test',tempoScale:.5,metronomeEnabled:true,waiting:true,mode:'wait',metronomeTimer:null};
+   playImportedSongMetronomeClick=accent=>clicks.push(!!accent);
+   window.setInterval=(fn,delay)=>{scheduled.push({fn,delay});return 917};
+   window.clearInterval=id=>cleared.push(id);
+   assert(importedSongBeatInterval(getImportedSong('pulse-test'),.5)===1000,'el pulso no respeta BPM y velocidad lenta');
+   assert(startImportedSongMetronome()===true,'no inició el metrónomo en modo de aprendizaje');
+   assert(clicks.length===1&&clicks[0]===true,'no emitió el primer pulso acentuado');
+   assert(scheduled.length===1&&scheduled[0].delay===1000,'el intervalo del metrónomo no coincide con el tempo efectivo');
+   for(let i=0;i<4;i++)scheduled[0].fn();
+   assert(clicks.join(',')==='true,false,false,false,true','no acentuó correctamente el primer tiempo de cada compás');
+   stopImportedSongMetronome();
+   assert(importedSongPractice.metronomeTimer===null&&cleared[0]===917,'no canceló el metrónomo al detener la práctica');
+   importedSongPractice.metronomeEnabled=false;
+   assert(startImportedSongMetronome()===false,'el metrónomo ignoró la opción de silencio');
+   pass('Canciones MIDI · metrónomo de aprendizaje','pulso audible ajustado a BPM/velocidad, acento de compás y cancelación segura');
+  }finally{
+   playImportedSongMetronomeClick=previousClick;window.setInterval=previousSetInterval;window.clearInterval=previousClearInterval;
+   importedSongPractice=previousPractice;state.god=previousGod;
+  }
+ }catch(e){fail('Canciones MIDI · metrónomo de aprendizaje',e)}
  // Block 3 · repertorio: los 19 grooves, subdivisión y armonía.
  try{
   const ids=repertoireLibrary.map(piece=>piece.id);
