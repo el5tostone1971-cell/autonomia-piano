@@ -2,9 +2,7 @@ name: Autonomia Piano browser tests
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -22,5 +20,7 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check browser runner syntax
+        run: node --check ci_browser_test.js
       - name: Run exhaustive browser suite
         run: node ci_browser_test.js
