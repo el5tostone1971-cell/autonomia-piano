@@ -485,7 +485,7 @@
     onMidi({data:[0x90,67,90],target:{id:'teclado-A'}});onMidi({data:[0x90,67,80],target:{id:'teclado-A'}});assert(midiTelemetry.active.get('teclado-A:0:67')?.length===2,'los note-on repetidos no conservaron ambas duraciones');midiNoteOff(67,0,'teclado-A');assert(midiTelemetry.active.get('teclado-A:0:67')?.length===1,'el primer note-off eliminó todas las pulsaciones repetidas');midiNoteOff(67,0,'teclado-A');
    pass('Bloque 3 · exactitud MIDI entrada/salida','altura exacta, canales/dispositivos aislados, note-on repetidos y note-off emparejados');
    // MIDI hot-plug: disconnecting devices must release stale handlers and output references.
-   const previousAccess=midiAccess,previousOutput=midiOutput,previousDevices=midiInputDevices,previousState=state,previousSave=saveState,previousToast=toast;
+   const hotplugOldAccess=midiAccess,hotplugOldOutput=midiOutput,hotplugOldDevices=midiInputDevices,hotplugOldState=state,hotplugOldSave=saveState,hotplugOldToast=toast;
    try{
     const input={id:'hotplug-input',type:'input',state:'connected',onmidimessage:null};
     const output={id:'hotplug-output',type:'output',name:'Piano USB',state:'connected',send:()=>{}};
@@ -502,7 +502,7 @@
     assert(input.onmidimessage===onMidi&&midiInputDevices.has(input.id)&&state.midi===true,'la reconexión no volvió a registrar el listener');
     pass('MIDI · conexión y desconexión en caliente','listeners limpiados, salida obsoleta descartada y reconexión restaurada');
    }finally{
-    midiAccess=previousAccess;midiOutput=previousOutput;midiInputDevices=previousDevices;state=previousState;saveState=previousSave;toast=previousToast;
+    midiAccess=hotplugOldAccess;midiOutput=hotplugOldOutput;midiInputDevices=hotplugOldDevices;state=hotplugOldState;saveState=hotplugOldSave;toast=hotplugOldToast;
    }
   }finally{pressKey=previousPressKey;midiOutput=previousOutput}
  }catch(e){fail('Bloque 3 · exactitud MIDI entrada/salida',e)}
