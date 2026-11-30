@@ -25,6 +25,26 @@
    activeView=previous.activeView;pianoLanguage=previous.pianoLanguage;showHTML=previous.showHTML;stopSequencePlayback=previous.stopSequencePlayback;stopRepertoirePractice=previous.stopRepertoirePractice;stopBackingTrack=previous.stopBackingTrack;stopImportedSongPlayback=previous.stopImportedSongPlayback;navActive=previous.navActive;theoryBootstrap=previous.theoryBootstrap;theoryGate=previous.theoryGate;applyPianoLanguage=previous.applyPianoLanguage;
   }
  }catch(e){fail('Navegación · vista activa y cambio de idioma',e)}
+ // Lecciones interrumpidas: los borradores de ambas manos deben sobrevivir a una recarga.
+ try{
+  const previous={state,currentLessonId,sepRightInput:sepRightInput.slice(),sepLeftInput:sepLeftInput.slice()};
+  const ids=['sepRight','sepLeft','sepOrderMsg'],created=[];
+  try{
+   state=clone(defaultState);currentLessonId='l8';sepRightInput=[60,64];sepLeftInput=[48,55];
+   for(const id of ids){let el=document.getElementById(id);if(!el){el=document.createElement('div');el.id=id;document.body.appendChild(el);created.push(el)}}
+   document.getElementById('sepRight').textContent='2/4';document.getElementById('sepLeft').textContent='2/4';document.getElementById('sepOrderMsg').textContent='Avance parcial';
+   persistCurrentLessonDraft();
+   state=loadState();sepRightInput=[];sepLeftInput=[];
+   restoreLessonDraft({id:'l8'});
+   assert.deepEqual(sepRightInput,[60,64],'No recuperó las notas parciales de la mano derecha');
+   assert.deepEqual(sepLeftInput,[48,55],'No recuperó las notas parciales de la mano izquierda');
+   assert.match(document.getElementById('sepOrderMsg').textContent,/Avance recuperado/i,'No mostró el estado recuperado de la lección');
+   pass('Persistencia · borradores de lecciones','recupera ambas manos y el mensaje de avance tras recargar el estado');
+  }finally{
+   state=previous.state;currentLessonId=previous.currentLessonId;sepRightInput=previous.sepRightInput;sepLeftInput=previous.sepLeftInput;
+   created.forEach(el=>el.remove());saveState();
+  }
+ }catch(e){fail('Persistencia · borradores de lecciones',e)}
  // Clean deterministic state.
   localStorage.clear(); state=clone(defaultState); state.day=1; state.lessons={}; state.god.spaced.queue=[]; saveState();
   const midi=(pc,oct=4)=>12*(oct+1)+NOTE_NAMES.indexOf(pc);
