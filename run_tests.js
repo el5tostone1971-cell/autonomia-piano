@@ -5,7 +5,9 @@
  try{
   // Audio stop: las fuentes de piano deben poder cortarse junto con la banda.
   try{let stopped=0;window._autonomiaToneSources=new Set([{stop(){stopped++}}]);stopTrackedPlaybackSources('_autonomiaToneSources');assert(stopped===1&&window._autonomiaToneSources.size===0,'stopTrackedPlaybackSources no detuvo y limpió las notas de piano');pass('Corte de audio del piano','las fuentes activas se detienen y se limpian')}catch(e){fail('Corte de audio del piano',e)}
-  // Clean deterministic state.
+  // Canciones MIDI: cambiar pista o mano debe reconstruir inmediatamente la espera de notas.
+ try{const oldPractice=importedSongPractice,oldShow=showHTML,oldWait=startImportedSongWait,oldStop=stopImportedSongPlayback,oldSave=saveImportedSongPractice,oldSong=getImportedSong;let waits=0;const song={id:'filter-test',data:{sequence:[{midi:60,startMs:0,track:0},{midi:64,startMs:0,track:1}]}};importedSongPractice={songId:'filter-test',index:5,phraseStart:0,phraseEnd:0,offsetMs:0,currentNotes:[],waiting:false,trackFilter:null,handFilter:'both'};getImportedSong=(id)=>song;showHTML=()=>{};startImportedSongWait=()=>{waits++;importedSongPractice.waiting=true};stopImportedSongPlayback=()=>{};saveImportedSongPractice=()=>{};setImportedSongTrack('all');assert(waits===1&&importedSongPractice.waiting&&importedSongPractice.index===0,'Cambiar pista no reactivó la espera desde el inicio');setImportedSongHand('right');assert(waits===2&&importedSongPractice.waiting&&importedSongPractice.index===0,'Cambiar mano no reactivó la espera desde el inicio');getImportedSong=oldSong;showHTML=oldShow;startImportedSongWait=oldWait;stopImportedSongPlayback=oldStop;saveImportedSongPractice=oldSave;importedSongPractice=oldPractice;pass('Canciones MIDI · filtros reactivan la práctica','cambiar pista o mano vuelve a mostrar la nota objetivo')}catch(e){fail('Canciones MIDI · filtros reactivan la práctica',e)}
+ // Clean deterministic state.
   localStorage.clear(); state=clone(defaultState); state.day=1; state.lessons={}; state.god.spaced.queue=[]; saveState();
   const midi=(pc,oct=4)=>12*(oct+1)+NOTE_NAMES.indexOf(pc);
   const playSeqTest=(seq)=>seq.forEach(n=>pressKey(n,'test'));
