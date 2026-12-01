@@ -44,6 +44,45 @@ const assert = require('node:assert/strict');
     }
 
 
+    // Examen final: comprobar el bloqueo real, inicio desde la interfaz,
+    // aprobación de una etapa tocando el teclado, persistencia y reanudación.
+    const examContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const examPage = await examContext.newPage();
+    const examErrors = [];
+    examPage.on('pageerror', error => examErrors.push(error.message));
+    try {
+      await examPage.goto(process.env.APP_URL || 'http://127.0.0.1:10000/', { waitUntil: 'domcontentloaded' });
+      await examPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function', null, { timeout: 20000 });
+      await examPage.evaluate(() => {
+        state.day = 89;
+        state.lessons = Object.fromEntries(LESSONS.map(lesson => [lesson.id, true]));
+        state.god.finalExam = { running: false, completed: false, passed: {}, currentLessonId: null, startedAt: null, completedAt: null, updatedAt: '', attempts: 0 };
+        saveState();
+        show('finalExam');
+      });
+      assert.match(await examPage.locator('#main').innerText(), /Examen bloqueado/i, 'El examen no informa que sigue bloqueado antes del día 90');
+      assert.equal(await examPage.locator('#main button[onclick="startFinalExam()"]').isDisabled(), true, 'El examen se puede iniciar antes de completar el día 90');
+      await examPage.evaluate(() => { state.day = 90; saveState(); show('finalExam'); });
+      await examPage.getByRole('button', { name: /Comenzar examen/i }).click();
+      await examPage.waitForSelector('#orientationCourseTarget');
+      assert.equal(await examPage.evaluate(() => state.god.finalExam.currentLessonId), 'l13', 'El examen no comenzó por orientación del teclado');
+      for (const midi of [48, 53, 55, 60, 65, 67]) {
+        await examPage.locator('.keys .key[data-midi="' + midi + '"]').click();
+      }
+      await examPage.waitForFunction(() => !!state.god.finalExam.passed.l13 && state.god.finalExam.currentLessonId === 'l14', null, { timeout: 10000 });
+      assert.match(await examPage.locator('#main').innerText(), /1\/9|1 de 9/i, 'La pantalla no actualizó el resultado de la primera etapa');
+      await examPage.reload({ waitUntil: 'domcontentloaded' });
+      await examPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function' && state.god?.finalExam?.passed?.l13, null, { timeout: 15000 });
+      assert.equal(await examPage.evaluate(() => state.god.finalExam.running), true, 'El examen en curso se perdió tras recargar');
+      assert.equal(await examPage.evaluate(() => state.god.finalExam.currentLessonId), 'l14', 'La etapa pendiente no se conservó tras recargar');
+      await examPage.getByRole('button', { name: /Continuar examen/i }).click();
+      await examPage.waitForSelector('#pulseCourseProgress');
+      assert.equal(await examPage.evaluate(() => currentLessonId), 'l14', 'El botón de reanudación no abrió la siguiente etapa');
+      assert.deepEqual(examErrors, [], 'El recorrido del examen generó errores JavaScript: ' + examErrors.join(' | '));
+    } finally {
+      await examContext.close();
+    }
+
     // En escritorio, el contenido principal debe quedar a la derecha del menú, sin superposición.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => show('practice'));
