@@ -568,7 +568,7 @@
    state.repertoireMilestones[piece.id]={learn:true,read:true,play:true};state.repertoireProgress[piece.id]=75;repertoirePiece=piece;
    startRepertoireAutonomy();
    assert(repertoireAutonomyMode,'no se activó la etapa final de autonomía');
-   assert(twoHandsPhrase.events.length===8,'la autonomía no contiene ocho bloques representativos de la pieza');
+   assert(twoHandsPhrase.events.length===piece.notes.length,'la autonomía no evalúa la pieza completa');
    assert(twoHandsPhrase.events.every(event=>event.left.length===expectedLeftSizes[i]&&event.right.length===1),'la dificultad de la mano izquierda no progresa por nivel');
    assert(!document.querySelector('.two-hands-score'),'la autonomía revela la partitura o las notas objetivo');
    assert(document.getElementById('main').innerText.includes('No se muestran las notas objetivo'),'la pantalla no explica que la etapa se hace sin pistas');
@@ -577,18 +577,18 @@
     assert(twoHandsStep===2&&state.repertoireSessions.rp1.mode==='autonomy'&&state.repertoireSessions.rp1.index===2,'el avance parcial de autonomía no se guardó al completar bloques');
     startRepertoireAutonomy();
     assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
-    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=Array.from({length:8},(_,j)=>j*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;
+    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;
     checkTwoHands();
     assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
-    assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===8,'la prueba de ambas manos no quedó guardada');
+    assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===piece.notes.length,'la prueba completa de ambas manos no quedó guardada');
     assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
    }else{repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false}
   }
   const lockedState=clone(defaultState);state=lockedState;state.repertoireMilestones={};state.repertoireProgress={};repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
   assert(!repertoireAutonomyMode,'la autonomía se habilitó antes de completar las tres primeras etapas');
   state=savedState;repertoirePiece=savedPiece;repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;saveState();
-  pass('Bloque 4 · autonomía a dos manos','cuatro etapas, ocho bloques sin pistas, armonía izquierda creciente por nivel y desbloqueo secuencial');
+  pass('Bloque 4 · autonomía a dos manos','cuatro etapas, pieza completa sin pistas, armonía izquierda creciente por nivel, ritmo proporcional y desbloqueo secuencial');
  }catch(e){fail('Bloque 4 · autonomía a dos manos',e);repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
  // Block 3 · MIDI input/output must preserve the exact incoming pitch.
  try{
