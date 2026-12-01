@@ -526,6 +526,7 @@ const assert = require('node:assert/strict');
     });
     const autonomyBefore = await page.evaluate(() => ({ ready: autoChallengeReady, hidden: document.getElementById('autoHelp')?.classList.contains('hidden') || false }));
     assert.equal(autonomyBefore.ready, false, 'El desafío de autonomía se habilitó antes de retirar la ayuda');
+    await page.evaluate(() => startAutoChallenge()); // Inicia la escucha guiada y el temporizador real.
     await page.evaluate(() => hideAutoHelp()); // Intento de saltarse los tres segundos.
     assert.equal(await page.evaluate(() => autoChallengeReady), false, 'Se permitió omitir el tiempo mínimo de observación');
     await page.waitForFunction(() => autoChallengeReady === true, null, { timeout: 5000 });
