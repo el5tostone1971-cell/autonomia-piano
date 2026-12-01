@@ -557,31 +557,35 @@
   pass('Práctica con banda · duración completa','registra errores, permite completar las dos frases sin cortar la base, cierra al final programado y conserva el resultado');
  }catch(e){fail('Práctica con banda · duración completa',e);bandPracticeActive=false;repertoireStarted=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
 
- // Bloque 4: autonomía real como cuarta etapa, sin ayudas visuales y con desbloqueo progresivo.
+ // Bloque 4: autonomía real con ambas manos, sin notas objetivo y desbloqueo progresivo.
  try{
-  state=clone(defaultState);state.repertoireAttempts={};state.repertoireSessions={};state.repertoireMilestones={rp1:{learn:true,read:true,play:true}};state.repertoireProgress={rp1:75};
-  selectLibraryPiece('rp1');
-  const oldNotes=repertoirePiece.notes,oldDur=repertoirePiece.dur;repertoirePiece.notes=[60,62];repertoirePiece.dur=[1,1];
-  repertoireStage=3;bandPracticeActive=true;updateRepertoirePracticeTarget();
-  assert(document.getElementById('repertoireCurrentNoteName').textContent.includes('Autonomía'),'la cuarta etapa no identifica el modo autonomía');
-  assert(!document.querySelector('.repertoireKeys .key.target-note'),'la autonomía sigue resaltando la tecla objetivo');
-  assert(document.getElementById('repertoireCurrentNoteHelp').textContent.includes('sin nombres'),'la autonomía sigue mostrando pistas');
-  bandPracticeActive=false;
-  state.repertoireMilestones.rp1={learn:true,read:true};startBandPractice();
-  assert(!bandPracticeActive,'la práctica de autonomía se habilitó antes de completar guía, partitura y memoria');
-  state.repertoireMilestones.rp1={learn:true,read:true,play:true};state.repertoireProgress.rp1=75;
-  bandPracticeResults=[60,62,60,62].map((note,i)=>({played:note,expected:note,correct:true,rhythmOk:true,rhythmErrorMs:0,name:localizedPianoNoteName(note),oct:Math.floor(note/12)-1}));
-  bandPracticeActive=true;repertoireStarted=true;bandPracticeTotalBeats=4;bandPracticeElapsedBeats=4;bandPracticeCurrentTempo=72;bandPracticeTempoAt=performance.now();
-  const oldStop=stopBackingTrack;stopBackingTrack=()=>{bandPracticeActive=false;repertoireStarted=false;bandPracticeTotalBeats=0};
-  try{finishBandPractice()}finally{stopBackingTrack=oldStop}
-  assert(state.repertoireMilestones.rp1.autonomy===true,'dos pasadas correctas no acreditaron autonomía');
-  assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
-  assert(state.repertoireSessions.rp1.mode==='autonomy-complete','la etapa de autonomía no quedó guardada');
-  const unlockCount=repertoireUnlockedCount(),unlockDetails={count:unlockCount,firstId:repertoireLibrary[0]?.id,firstMilestone:state.repertoireMilestones?.[repertoireLibrary[0]?.id],rp1:state.repertoireMilestones?.rp1};
-  repertoirePiece.notes=oldNotes;repertoirePiece.dur=oldDur;repertoireStage=0;bandPracticeResults=[];bandPracticeActive=false;repertoireStarted=false;
-  assert(unlockCount===6,'demostrar autonomía no desbloqueó la siguiente pieza: '+JSON.stringify(unlockDetails));
-  pass('Bloque 4 · autonomía y desbloqueo','cuatro etapas al 25%, banda sin pistas, umbral de nota/pulso y desbloqueo secuencial');
- }catch(e){fail('Bloque 4 · autonomía y desbloqueo',e);bandPracticeActive=false;repertoireStarted=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
+  const savedState=state,savedPiece=repertoirePiece;
+  state=clone(defaultState);state.repertoireAttempts={};state.repertoireSessions={};state.repertoireMilestones={};state.repertoireProgress={};
+  const levelPieces=[1,2,3,4].map(level=>repertoireLibrary.find(piece=>piece.level===level));
+  const expectedLeftSizes=[1,2,3,4];
+  for(let i=0;i<levelPieces.length;i++){
+   const piece=levelPieces[i];assert(piece,'falta una pieza del nivel '+(i+1));
+   state.repertoireMilestones[piece.id]={learn:true,read:true,play:true};state.repertoireProgress[piece.id]=75;repertoirePiece=piece;
+   startRepertoireAutonomy();
+   assert(repertoireAutonomyMode,'no se activó la etapa final de autonomía');
+   assert(twoHandsPhrase.events.length===8,'la autonomía no contiene ocho bloques representativos de la pieza');
+   assert(twoHandsPhrase.events.every(event=>event.left.length===expectedLeftSizes[i]&&event.right.length===1),'la dificultad de la mano izquierda no progresa por nivel');
+   assert(!document.querySelector('.two-hands-score'),'la autonomía revela la partitura o las notas objetivo');
+   assert(document.getElementById('main').innerText.includes('No se muestran las notas objetivo'),'la pantalla no explica que la etapa se hace sin pistas');
+   if(i===0){
+    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=Array.from({length:8},(_,j)=>j*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;
+    checkTwoHands();
+    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
+    assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
+    assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===8,'la prueba de ambas manos no quedó guardada');
+    assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
+   }else{repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false}
+  }
+  const lockedState=clone(defaultState);state=lockedState;repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
+  assert(!repertoireAutonomyMode,'la autonomía se habilitó antes de completar las tres primeras etapas');
+  state=savedState;repertoirePiece=savedPiece;repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;
+  pass('Bloque 4 · autonomía a dos manos','cuatro etapas, ocho bloques sin pistas, armonía izquierda creciente por nivel y desbloqueo secuencial');
+ }catch(e){fail('Bloque 4 · autonomía a dos manos',e);repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
  // Block 3 · MIDI input/output must preserve the exact incoming pitch.
  try{
   const previousPressKey=pressKey,previousOutput=midiOutput,events=[];
