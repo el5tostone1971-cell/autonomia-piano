@@ -472,6 +472,16 @@
   assert(Object.keys(state.god.finalExam.passed).length===9,'el resultado final no contiene las nueve etapas');
   assert(state.xp===123,'repetir las lecciones del examen otorgó XP duplicada');
   assert(finalExamView().includes('9/9'),'la pantalla final no muestra el resultado completo');
+  const examDayBeforeLocaleAudit=state.day;
+  state.day=89;pianoLanguage='pt';
+  const lockedExamPt=finalExamView();
+  assert(lockedExamPt.includes('Exame final de autonomia')&&lockedExamPt.includes('Complete o percurso de 90 dias'),'o bloqueio do exame não está explicado em português');
+  assert(/disabled/.test(lockedExamPt),'o botão do exame não fica desabilitado em português antes do dia 90');
+  state.day=90;
+  const completedExamPt=finalExamView();
+  assert(completedExamPt.includes('Aprovado · 9 de 9 etapas concluídas.')&&completedExamPt.includes('Etapas do exame'),'o resultado final não está totalmente localizado em português');
+  assert(!completedExamPt.includes('Examen final de autonomía'),'a tela em português manteve o título em espanhol');
+  state.day=examDayBeforeLocaleAudit;
   pianoLanguage=finalExamPreviousLanguage;
   pass('Examen final de autonomía','nueve competencias demostradas, avance secuencial, resultado persistente y sin XP duplicada');
  }catch(e){pianoLanguage=finalExamPreviousLanguage;fail('Examen final de autonomía',e)}
