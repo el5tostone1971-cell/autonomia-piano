@@ -459,6 +459,13 @@
   state.god.finalExam={running:false,completed:false,passed:{},currentLessonId:null,startedAt:null,completedAt:null,updatedAt:'',attempts:0};
   assert(FINAL_EXAM_TASKS.length===9,'el examen no contiene nueve competencias prácticas');
   assert(FINAL_EXAM_TASKS.every(t=>LESSONS.some(l=>l.id===t.id)),'el examen referencia una lección inexistente');
+  delete state.lessons.l90;
+  const incompleteCourseExam=finalExamView();
+  assert(incompleteCourseExam.includes('Completá las 90 lecciones del recorrido'),'el examen no exige aprobar las 90 lecciones completas');
+  assert(/disabled/.test(incompleteCourseExam),'el examen queda habilitado cuando falta la lección 90');
+  startFinalExam();
+  assert(!state.god.finalExam.running,'startFinalExam permitió iniciar con la lección 90 pendiente');
+  state.lessons.l90=true;
   startFinalExam();
   assert(state.god.finalExam.running&&state.god.finalExam.currentLessonId===FINAL_EXAM_TASKS[0].id,'el examen no comenzó por la primera etapa');
   for(let i=0;i<FINAL_EXAM_TASKS.length;i++){
@@ -475,7 +482,7 @@
   const examDayBeforeLocaleAudit=state.day;
   state.day=89;pianoLanguage='pt';
   const lockedExamPt=finalExamView();
-  assert(lockedExamPt.includes('Exame final de autonomia')&&lockedExamPt.includes('Complete o percurso de 90 dias'),'o bloqueio do exame não está explicado em português');
+  assert(lockedExamPt.includes('Exame final de autonomia')&&lockedExamPt.includes('Conclua as 90 lições do percurso'),'o bloqueio do exame não está explicado em português');
   assert(/disabled/.test(lockedExamPt),'o botão do exame não fica desabilitado em português antes do dia 90');
   state.day=90;
   const completedExamPt=finalExamView();
