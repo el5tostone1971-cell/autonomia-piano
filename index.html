@@ -3587,7 +3587,7 @@ function finishBandPractice(){
 function saveRepertoireAutonomySession(){
  if(!repertoireAutonomyMode||!repertoirePiece||!twoHandsPhrase)return;
  state.repertoireSessions=state.repertoireSessions||{};
- state.repertoireSessions[repertoirePiece.id]={mode:'autonomy',index:twoHandsStep,twoHandsTimes:twoHandsTimes.slice(),tempo:twoHandsPhrase.tempo,updatedAt:new Date().toISOString()};
+ const base=twoHandsTimes[0]||0;state.repertoireSessions[repertoirePiece.id]={mode:'autonomy',index:twoHandsStep,twoHandsTimes:twoHandsTimes.map(time=>time-base),tempo:twoHandsPhrase.tempo,updatedAt:new Date().toISOString()};
  saveState();
  const status=document.getElementById('repertoireSavedStatus');if(status)status.textContent='✓ Autonomía guardada · bloque '+twoHandsStep+'/'+twoHandsPhrase.events.length;
 }
@@ -3607,7 +3607,7 @@ function startRepertoireAutonomy(){
  twoHandsPhrase={id:'repertoire-'+piece.id,label:piece.title,tempo:resume?(Number(saved.tempo)||getRepertoireTempo()):getRepertoireTempo(),events};
  twoHandsStep=0;twoHandsWindow=[];twoHandsWindowStartedAt=null;twoHandsStarted=false;twoHandsTimes=[];twoHandsAwarded=false;
  startTwoHands();
- if(resume){twoHandsStep=Math.min(twoHandsPhrase.events.length,Number(saved.index)||0);twoHandsTimes=saved.twoHandsTimes.slice(0,twoHandsStep);twoHandsStarted=true;renderTwoHands()}
+ if(resume){twoHandsStep=Math.min(twoHandsPhrase.events.length,Number(saved.index)||0);const savedTimes=saved.twoHandsTimes.slice(0,twoHandsStep),lastSaved=savedTimes[savedTimes.length-1]||0,resumeBase=performance.now();twoHandsTimes=savedTimes.map(time=>resumeBase-(lastSaved-time));twoHandsStarted=true;renderTwoHands()}
  const msg=document.getElementById('twoHandsMsg');if(msg)msg.textContent=resume?courseLocal('Retomaste la autonomía desde el bloque '+twoHandsStep+' de '+twoHandsPhrase.events.length+'.','Você retomou a autonomia no bloco '+twoHandsStep+' de '+twoHandsPhrase.events.length+'.'):courseLocal('Etapa final: recordá la melodía y tocá cada bloque con ambas manos. No se muestran las notas objetivo.','Etapa final: lembre a melodia e toque cada bloco com as duas mãos. As notas-alvo não são exibidas.');
 }
 function startBandPractice(){
