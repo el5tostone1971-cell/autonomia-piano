@@ -577,8 +577,9 @@
   assert(state.repertoireMilestones.rp1.autonomy===true,'dos pasadas correctas no acreditaron autonomía');
   assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
   assert(state.repertoireSessions.rp1.mode==='autonomy-complete','la etapa de autonomía no quedó guardada');
-  assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
+  const unlockCount=repertoireUnlockedCount(),unlockDetails={count:unlockCount,firstId:repertoireLibrary[0]?.id,firstMilestone:state.repertoireMilestones?.[repertoireLibrary[0]?.id],rp1:state.repertoireMilestones?.rp1};
   repertoirePiece.notes=oldNotes;repertoirePiece.dur=oldDur;repertoireStage=0;bandPracticeResults=[];bandPracticeActive=false;repertoireStarted=false;
+  assert(unlockCount===6,'demostrar autonomía no desbloqueó la siguiente pieza: '+JSON.stringify(unlockDetails));
   pass('Bloque 4 · autonomía y desbloqueo','cuatro etapas al 25%, banda sin pistas, umbral de nota/pulso y desbloqueo secuencial');
  }catch(e){fail('Bloque 4 · autonomía y desbloqueo',e);bandPracticeActive=false;repertoireStarted=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
  // Block 3 · MIDI input/output must preserve the exact incoming pitch.
