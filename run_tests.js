@@ -85,6 +85,7 @@
           transfer.forEach(note=>nameCourseStaff(note));checkCourseStaff();
           assert(courseStaffStage==='transferPlay','no se habilitó la ejecución de la frase nueva');
           transfer.map(note=>READING_MIDI[note]).forEach(note=>registerCourseStaffNote(note));checkCourseStaff();
+          if(courseStaffRhythmSlots.length){assert(courseStaffStage==='rhythm','no se habilitó la lectura rítmica del día');courseStaffRhythmArmed=true;courseStaffRhythmStartedAt=1000;courseStaffRhythmTimes=courseStaffRhythmSlots.map(slot=>1000+slot*600);checkCourseStaff();}
         }else if(l.kind==='theorycourse'){
           answerTheoryCourse(THEORY_COURSE[l.theoryIndex].a);assert(!state.lessons[l.id],'la teoría se completó sin práctica de teclado');theoryCoursePracticeExpected.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();
         }else if(l.kind==='chordgeneric'){
@@ -142,6 +143,8 @@
   assert(level2.length===15&&level2.every((l,i)=>l.staffTheoryIndex===i&&l.title.includes(readingPlan[i][0])&&l.desc.includes(readingPlan[i][1])),'Las lecciones no siguen el orden progresivo de lectura');
   const staffTopics=['El pentagrama','Clave de Sol','Notas en las líneas','Notas en los espacios','Dirección y altura','Líneas adicionales','Do central y teclado','Octavas','Figuras y duración','Corcheas','Silencios','Compás y 4/4','Barra de compás','Sostenidos y bemoles en la lectura','Armadura y alteración accidental'];
   assert(STAFF_THEORY.length===15&&STAFF_THEORY.every((t,i)=>t.topic===staffTopics[i]),'La explicación teórica no coincide con el foco práctico del día');
+  assert(['F#4','Bb4','C#5','Eb5','G#4','A#4','D#5','C♮5'].every(n=>Number.isFinite(READING_MIDI[n])),'Faltan alturas cromáticas en la lectura');
+  const chromaticStaff=staffSvg(['F#4','Bb4','C#5','C♮5']);assert(chromaticStaff.includes('♯')&&chromaticStaff.includes('♭')&&chromaticStaff.includes('♮'),'El pentagrama no representa sostenido, bemol y becuadro');
   pass('Nivel 2 · lectura progresiva','15 etapas únicas, vinculadas a su explicación y ejercicio de pentagrama');
  }catch(e){fail('Nivel 2 · lectura progresiva',e)}
 
