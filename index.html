@@ -3636,9 +3636,9 @@ function updateRepertoirePracticeTarget(){
  const n=repertoirePiece.notes[i],pc=pitchClassName(n),note=localizedPianoNoteName(n),oct=Math.floor(n/12)-1;
  const name=document.getElementById('repertoireCurrentNoteName'),help=document.getElementById('repertoireCurrentNoteHelp');
  const keys=[...document.querySelectorAll('.repertoireKeys .key')];
- if(bandPracticeActive||repertoireStage===3){
-  if(name)name.textContent=(repertoireAutonomyMode||repertoireStage===3)?(pianoLanguage==='pt'?'Autonomia · sem pistas':'Autonomía · sin pistas'):(pianoLanguage==='pt'?'Banda · sem pistas':'Banda · sin pistas');
-  if(help)help.textContent=(repertoireAutonomyMode||repertoireStage===3)?(pianoLanguage==='pt'?'Toque harmonia e melodia com as duas mãos, sem nomes de notas nem teclas destacadas.':'Tocá armonía y melodía con ambas manos, sin nombres de notas ni teclas resaltadas.'):(pianoLanguage==='pt'?'Toque a melodia junto com a banda, sem teclas destacadas.':'Tocá la melodía con la banda, sin teclas resaltadas.');
+ if(repertoireAutonomyMode||repertoireStage===3){
+  if(name)name.textContent=pianoLanguage==='pt'?'Autonomia · sem pistas':'Autonomía · sin pistas';
+  if(help)help.textContent=pianoLanguage==='pt'?'Toque harmonia e melodia com as duas mãos, sem nomes de notas nem teclas destacadas.':'Tocá armonía y melodía con ambas manos, sin nombres de notas ni teclas resaltadas.';
   keys.forEach(k=>{k.classList.remove('target-note');k.style.outline='';k.style.boxShadow='';k.style.transform='';k.style.zIndex=''});
   return;
  }
