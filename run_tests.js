@@ -310,14 +310,14 @@
   assert(repertoireLibrary.length===19,'la biblioteca no contiene las 19 piezas previstas');assert(repertoireLibrary.every(piece=>piece.notes.length===piece.dur.length&&piece.notes.every(note=>Number.isInteger(note)&&note>=36&&note<=96)&&piece.dur.every(duration=>duration>0)&&piece.tempo>=45&&piece.tempo<=140),'hay una pieza con notas, duraciones o tempo inválidos');assert(['Brasil','Bossa nova','Samba','Cumbia','Rock and roll','Pop'].every(tag=>repertoireLibrary.some(piece=>piece.tags.includes(tag))),'faltan estilos originales en el repertorio');const originals=repertoireLibrary.filter(piece=>piece.tags.includes('Original'));assert(originals.length>=9,'faltan las nueve piezas originales acordadas');assert([1,2,3,4].every(level=>originals.some(piece=>piece.level===level)),'las piezas originales no cubren los cuatro niveles');assert(repertoireUnlockedCount()===5,'el repertorio inicial no desbloquea solo las cinco primeras piezas');assert(!isRepertoirePieceUnlocked(repertoireLibrary[5],5),'la sexta pieza se desbloqueó sin autonomía demostrada');const originalPiece=repertoireLibrary.find(x=>x.id==='rp1'),originalNotes=originalPiece.notes.slice(),originalDur=originalPiece.dur.slice();
   originalPiece.notes=[60,62];originalPiece.dur=[1,1];
   state=clone(defaultState);state.repertoireMilestones={};state.repertoireSessions={};state.repertoireProgress={};
-  selectLibraryPiece('rp1');startRepertoireLearn();
+  selectLibraryPiece('rp1');startRepertoireRead();assert(!repertoireReadActive,'la lectura se habilitó antes de completar la guía');startRepertoireLearn();
   assert(repertoireStage===0,'el aprendizaje inicial no permite reconocer la nota por clase');
   registerRepertoireLearnNote(72);assert(repertoireLearnIndex===1,'el aprendizaje inicial no aceptó la misma nota en otra octava');
-  repertoireLearnActive=false;repertoireLearnToken++;
+  markRepertoireMilestone('learn');repertoireLearnActive=false;repertoireLearnToken++;
   startRepertoireRead();assert(repertoireStage===1,'la lectura no avanzó al segundo nivel');
   registerRepertoireReadNote(72);assert(repertoireReadIndex===0,'la lectura aceptó una octava incorrecta');
   registerRepertoireReadNote(60);assert(repertoireReadIndex===1,'la lectura rechazó la nota exacta');
-  repertoireReadActive=false;repertoireReadToken++;
+  markRepertoireMilestone('read');repertoireReadActive=false;repertoireReadToken++;
   repertoireTempoOverride=70;startRepertoire();
   assert(repertoireStage===2,'la interpretación no activó el modo memoria');
   assert(document.getElementById('repertoireCurrentNoteName').textContent.includes('Memoria activa'),'la interpretación sigue mostrando el nombre de la nota objetivo');
