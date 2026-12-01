@@ -71,6 +71,7 @@
         if(l.kind==='pulseCourse'){
           pulseCourseStartedAt=performance.now();pulseCourseTimes=pulseCourseBeatSlots.map(i=>pulseCourseStartedAt+i*600);pulseCourseArmed=true;checkPulseCourse();
         }else if(l.kind==='echoCourse'){
+          checkEchoCourseContour(echoCourseContour);
           echoCourseInput=echoCourseExpected.slice();checkEchoCourse();
         }else if(l.kind==='staffcourse'){
           answerCourseStaffTheory(STAFF_THEORY[l.staffTheoryIndex].a);
