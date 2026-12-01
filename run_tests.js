@@ -585,7 +585,7 @@
     assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
    }else{repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false}
   }
-  const lockedState=clone(defaultState);state=lockedState;repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
+  const lockedState=clone(defaultState);state=lockedState;state.repertoireMilestones={};state.repertoireProgress={};repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
   assert(!repertoireAutonomyMode,'la autonomía se habilitó antes de completar las tres primeras etapas');
   state=savedState;repertoirePiece=savedPiece;repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;saveState();
   pass('Bloque 4 · autonomía a dos manos','cuatro etapas, ocho bloques sin pistas, armonía izquierda creciente por nivel y desbloqueo secuencial');
