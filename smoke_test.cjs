@@ -13,6 +13,36 @@ const assert = require('node:assert/strict');
     const bootFailure = await page.locator('#bootError').textContent().catch(() => '');
     assert.equal(!!bootFailure, false, 'La aplicación informó un error de inicio: ' + bootFailure + ' | ' + pageErrors.join(' | '));
     assert.match(await page.title(), /Autonomía Piano/i, 'La página principal no cargó');
+    // Recorrido real de una persona principiante: empezar desde cero,
+    // completar la primera lección tocando cuatro Do en octavas distintas
+    // y comprobar que el avance queda guardado tras recargar.
+    const beginnerContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const beginnerPage = await beginnerContext.newPage();
+    const beginnerErrors = [];
+    beginnerPage.on('pageerror', error => beginnerErrors.push(error.message));
+    try {
+      await beginnerPage.goto(process.env.APP_URL || 'http://127.0.0.1:10000/', { waitUntil: 'domcontentloaded' });
+      await beginnerPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function', null, { timeout: 20000 });
+      await beginnerPage.getByRole('button', { name: /Empezar primera lección/i }).click();
+      await beginnerPage.waitForSelector('#doCount');
+      assert.equal(await beginnerPage.locator('#doCount').innerText(), '0', 'La primera lección no comenzó limpia');
+      for (const midi of [48, 60, 72, 84]) {
+        await beginnerPage.locator('.keys .key[data-midi="' + midi + '"]').click();
+      }
+      await beginnerPage.waitForFunction(() => state.lessons?.l1 === true && state.day === 2, null, { timeout: 10000 });
+      assert.match(await beginnerPage.locator('#main').innerText(), /Completaste Día 1: Encontrá todos los Do/i, 'No mostró el cierre pedagógico de la primera lección');
+      assert.match(await beginnerPage.locator('#main').innerText(), /DÍA 2|Día 2/i, 'No ofreció la continuación al segundo día');
+      await beginnerPage.reload({ waitUntil: 'domcontentloaded' });
+      await beginnerPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function' && state.lessons?.l1 === true, null, { timeout: 15000 });
+      const beginnerProgress = await beginnerPage.evaluate(() => ({ day: state.day, completed: !!state.lessons.l1, xp: state.xp }));
+      assert.equal(beginnerProgress.day, 2, 'El curso no reanudó en el día siguiente tras recargar');
+      assert.equal(beginnerProgress.completed, true, 'La primera lección se perdió tras recargar');
+      assert.ok(beginnerProgress.xp >= 20, 'La primera lección no acreditó la experiencia esperada');
+      assert.deepEqual(beginnerErrors, [], 'El recorrido principiante generó errores JavaScript: ' + beginnerErrors.join(' | '));
+    } finally {
+      await beginnerContext.close();
+    }
+
 
     // En escritorio, el contenido principal debe quedar a la derecha del menú, sin superposición.
     await page.setViewportSize({ width: 1440, height: 900 });
