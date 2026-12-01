@@ -54,7 +54,7 @@
     switch(l.id){
       case 'l1': playSeqTest([48,60,72,84]); break;
       case 'l2': playSeqTest(['C','D','E','F','G','F','E','D','C'].map(x=>midi(x))); checkPattern('l2',patternExpected,'right'); break;
-      case 'l3': rhythmTimes=[0,600,1200,1800]; checkRhythm('l3'); break;
+      case 'l3': rhythmTimes=[0,600,1200,1800,2400,3000,3600,4200]; checkRhythm('l3'); break;
       case 'l4': memoryExpectedSeq=['C','D','E','D','C'];hideMemory();playSeqTest(memoryExpectedSeq.map(x=>midi(x)));checkMemory();break;
       case 'l5': earRound=[60,62,64]; earInput=['C','D','E']; checkEar(); completeEarAndContinue(); break;
       case 'l6': [['C',[60,64,67]],['G',[55,59,62]],['Am',[57,60,64]],['F',[53,57,60]]].forEach(([_,ns])=>playSeqTest(ns)); checkChords('l6'); break;
