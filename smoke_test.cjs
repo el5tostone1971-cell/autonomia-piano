@@ -69,6 +69,10 @@ const assert = require('node:assert/strict');
       for (const midi of [48, 53, 55, 60, 65, 67]) {
         await examPage.locator('.keys .key[data-midi="' + midi + '"]').click();
       }
+      const transferTargets = await examPage.evaluate(() => orientationCourseExpected.slice(6));
+      for (const midi of transferTargets) {
+        await examPage.locator('.keys .key[data-midi="' + midi + '"]').click();
+      }
       await examPage.waitForFunction(() => !!state.god.finalExam.passed.l13 && state.god.finalExam.currentLessonId === 'l14', null, { timeout: 10000 });
       assert.match(await examPage.locator('#main').innerText(), /1\/9|1 de 9/i, 'La pantalla no actualizó el resultado de la primera etapa');
       await examPage.reload({ waitUntil: 'domcontentloaded' });
