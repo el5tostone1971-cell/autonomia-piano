@@ -64,12 +64,12 @@
       case 'l10': playSeqTest(['C','D','E','G','E','D','C'].map(x=>midi(x))); rhythmTimes=[0,600,1200,1800,2400,3000,3600]; checkRhythm2('l10'); break;
       case 'l11': { const originalSchedule=scheduleToneEvents;let demoEvents=[];try{scheduleToneEvents=events=>{demoEvents=events};playChordProgressionDemo()}finally{scheduleToneEvents=originalSchedule}assert(demoEvents.filter(e=>e.at===2400).length===4&&demoEvents.filter(e=>e.at===4800).length===4&&demoEvents.filter(e=>e.at===7200).length===4,'la demostración no toca los tres acordes simultáneos Do–Sol–Do');assert(demoEvents.some(e=>e.note===67&&e.at===2400)&&demoEvents.some(e=>e.note===67&&e.at===4800),'la voz común Sol no se mantiene entre Do y Sol');chordSequence=['C','G'];chordHits=new Set(['C','G']);checkChords('l11');break; }
       case 'l12': { const oldPlay=playSeq,oldSet=window.setTimeout,oldClear=window.clearTimeout;let heard=[],delay=0;try{playSeq=(seq,interval,duration)=>{heard=[seq.slice(),interval,duration]};window.setTimeout=(fn,ms)=>{delay=ms;return 987};window.clearTimeout=()=>{};autoChallengeReady=false;autoChallengeReadyAt=0;startAutoChallenge();assert(heard[0]?.length===7&&heard[1]===420&&heard[2]===.34,'la prueba no reproduce la frase completa a un ritmo audible');assert(delay===3800&&!autoChallengeReady,'la ayuda se oculta antes de terminar la escucha');}finally{playSeq=oldPlay;window.setTimeout=oldSet;window.clearTimeout=oldClear}autoChallengeReady=true;autoInput=patternExpected.slice();checkPattern('l12',patternExpected,'autonomy');clearTimeout(autoChallengeTimer);break; }
-      case 'l13': orientationCourseExpected.forEach(note=>registerOrientationCourseNote(note)); break;
-      case 'l14': pulseCourseStartedAt=performance.now();pulseCourseTimes=Array.from({length:8},(_,i)=>pulseCourseStartedAt+i*600);pulseCourseArmed=true;checkPulseCourse();break;
-      case 'l15': echoCourseInput=echoCourseExpected.slice();checkEchoCourse();break;
+      case 'l13': orientationCourseExpected.slice(0,6).forEach(note=>registerOrientationCourseNote(note));orientationCourseExpected.slice(6).forEach(note=>registerOrientationCourseNote(note));break;
+      case 'l14': pulseCourseStartedAt=performance.now();pulseCourseTimes=pulseCourseBeatSlots.map(i=>pulseCourseStartedAt+i*600);pulseCourseArmed=true;checkPulseCourse();break;
+      case 'l15': checkEchoCourse();assert(!state.lessons.l15,'el eco se completó sin identificar el contorno');checkEchoCourseContour(echoCourseContour);echoCourseInput=echoCourseExpected.slice();checkEchoCourse();break;
       default:
         if(l.kind==='pulseCourse'){
-          pulseCourseStartedAt=performance.now();pulseCourseTimes=Array.from({length:8},(_,i)=>pulseCourseStartedAt+i*600);pulseCourseArmed=true;checkPulseCourse();
+          pulseCourseStartedAt=performance.now();pulseCourseTimes=pulseCourseBeatSlots.map(i=>pulseCourseStartedAt+i*600);pulseCourseArmed=true;checkPulseCourse();
         }else if(l.kind==='echoCourse'){
           echoCourseInput=echoCourseExpected.slice();checkEchoCourse();
         }else if(l.kind==='staffcourse'){
