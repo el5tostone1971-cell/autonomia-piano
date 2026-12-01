@@ -520,9 +520,11 @@
   state.repertoireMilestones={};repertoirePiece=repertoireLibrary.find(x=>x.id==='rp1');
   markRepertoireMilestone('learn');assert(state.repertoireProgress.rp1===25,'aprendizaje no computó 25%');
   markRepertoireMilestone('read');assert(state.repertoireProgress.rp1===50,'lectura no computó 50%');
-  markRepertoireMilestone('play');assert(state.repertoireProgress.rp1===100,'interpretación no completó 100%');
-  pass('Repertorio · recuperación de las tres etapas','aprendizaje, lectura e interpretación retoman índice/notas y guardan 25/50/100%');
- }catch(e){fail('Repertorio · recuperación de las tres etapas',e);if(typeof window.stopRepertoirePractice==='function')window.stopRepertoirePractice();else if(typeof window.stopBackingTrack==='function')window.stopBackingTrack();}
+  markRepertoireMilestone('play');assert(state.repertoireProgress.rp1===75,'memoria no computó el 75% de las cuatro etapas');
+  bandPracticeResults=[{played:60,expected:60,correct:true,rhythmOk:true},{played:62,expected:62,correct:true,rhythmOk:true}];
+  markRepertoireMilestone('autonomy');assert(state.repertoireProgress.rp1===100,'autonomía no completó el 100%');
+  pass('Repertorio · recuperación de las cuatro etapas','guía, partitura, memoria y autonomía guardan 25/50/75/100%');
+ }catch(e){fail('Repertorio · recuperación de las cuatro etapas',e);if(typeof window.stopRepertoirePractice==='function')window.stopRepertoirePractice();else if(typeof window.stopBackingTrack==='function')window.stopBackingTrack();}
 
  // Point 3: band practice records errors, preserves the full backing duration and closes at the scheduled end.
  try{
