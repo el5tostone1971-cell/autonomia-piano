@@ -62,7 +62,7 @@
       case 'l8': playSeqTest(['C','D','E','G'].map(x=>midi(x,4))); playSeqTest(['C','G','A','F'].map(x=>midi(x,3))); checkSeparate('l8'); break;
       case 'l9': pattern=patternExpected.slice();checkPattern('l9',patternExpected,'memory2');break;
       case 'l10': playSeqTest(['C','D','E','G','E','D','C'].map(x=>midi(x))); rhythmTimes=[0,600,1200,1800,2400,3000,3600]; checkRhythm2('l10'); break;
-      case 'l11': chordSequence=['C','G']; chordHits=new Set(['C','G']); checkChords('l11'); break;
+      case 'l11': { const originalSchedule=scheduleToneEvents;let demoEvents=[];try{scheduleToneEvents=events=>{demoEvents=events};playChordProgressionDemo()}finally{scheduleToneEvents=originalSchedule}assert(demoEvents.filter(e=>e.at===2400).length===4&&demoEvents.filter(e=>e.at===4800).length===4&&demoEvents.filter(e=>e.at===7200).length===4,'la demostración no toca los tres acordes simultáneos Do–Sol–Do');assert(demoEvents.some(e=>e.note===67&&e.at===2400)&&demoEvents.some(e=>e.note===67&&e.at===4800),'la voz común Sol no se mantiene entre Do y Sol');chordSequence=['C','G'];chordHits=new Set(['C','G']);checkChords('l11');break; }
       case 'l12': autoChallengeReady=true;autoInput=patternExpected.slice();checkPattern('l12',patternExpected,'autonomy');clearTimeout(autoChallengeTimer);break;
       case 'l13': orientationCourseExpected.forEach(note=>registerOrientationCourseNote(note)); break;
       case 'l14': pulseCourseStartedAt=performance.now();pulseCourseTimes=Array.from({length:8},(_,i)=>pulseCourseStartedAt+i*600);pulseCourseArmed=true;checkPulseCourse();break;
