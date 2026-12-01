@@ -230,7 +230,7 @@ const assert = require('node:assert/strict');
 
     // La práctica de interpretación también debe registrar el error, avanzar y guardar el porcentaje sin exigir repetir infinitamente una nota.
     const normalRepertoireAudit = await page.evaluate(() => {
-      const piece=repertoireLibrary.find(item=>item.id==='rp13');piece.notes=[60,62,64];piece.dur=[1,1,1];selectLibraryPiece('rp13');startRepertoire();
+      const piece=repertoireLibrary.find(item=>item.id==='rp13');piece.notes=[60,62,64];piece.dur=[1,1,1];state.repertoireProgress=state.repertoireProgress||{};state.repertoireProgress.rp13=50;state.repertoireMilestones=state.repertoireMilestones||{};state.repertoireMilestones.rp13={learn:true,read:true};selectLibraryPiece('rp13');startRepertoire();
       pressKey(60,'midi');pressKey(64,'midi');pressKey(64,'midi');
       const saved=(state.repertoireAttempts?.rp13||[]).slice(-1)[0];
       return {input:repertoireInput.slice(),results:repertoirePlayResults.slice(),saved:saved?.accuracy,mode:state.repertoireSessions?.rp13?.mode,message:document.getElementById('repertoireMsg')?.textContent||''};
