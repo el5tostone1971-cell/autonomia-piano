@@ -74,10 +74,17 @@
           echoCourseInput=echoCourseExpected.slice();checkEchoCourse();
         }else if(l.kind==='staffcourse'){
           answerCourseStaffTheory(STAFF_THEORY[l.staffTheoryIndex].a);
-          courseStaffExpected.forEach(note=>nameCourseStaff(note));
+          const guided=courseStaffExpected.slice();
+          guided.forEach(note=>nameCourseStaff(note));
           checkCourseStaff();
-          courseStaffExpected.map(note=>READING_MIDI[note]).forEach(note=>registerCourseStaffNote(note));
+          guided.map(note=>READING_MIDI[note]).forEach(note=>registerCourseStaffNote(note));
           checkCourseStaff();
+          assert(courseStaffStage==='transferName'&&!state.lessons[l.id],'la lectura se aprobó sin resolver la frase de transferencia');
+          const transfer=courseStaffExpected.slice();
+          assert(transfer.length===4&&transfer.some((note,i)=>note!==guided[i]),'no se generó una frase nueva para transferir la lectura');
+          transfer.forEach(note=>nameCourseStaff(note));checkCourseStaff();
+          assert(courseStaffStage==='transferPlay','no se habilitó la ejecución de la frase nueva');
+          transfer.map(note=>READING_MIDI[note]).forEach(note=>registerCourseStaffNote(note));checkCourseStaff();
         }else if(l.kind==='theorycourse'){
           answerTheoryCourse(THEORY_COURSE[l.theoryIndex].a);assert(!state.lessons[l.id],'la teoría se completó sin práctica de teclado');theoryCoursePracticeExpected.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();
         }else if(l.kind==='chordgeneric'){
