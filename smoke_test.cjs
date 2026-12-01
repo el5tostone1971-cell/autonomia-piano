@@ -76,7 +76,7 @@ const assert = require('node:assert/strict');
       assert.equal(await examPage.evaluate(() => state.god.finalExam.running), true, 'El examen en curso se perdió tras recargar');
       assert.equal(await examPage.evaluate(() => state.god.finalExam.currentLessonId), 'l14', 'La etapa pendiente no se conservó tras recargar');
       await examPage.getByRole('button', { name: /Continuar examen/i }).click();
-      await examPage.waitForSelector('#pulseCourseProgress');
+      await examPage.waitForSelector('#pulseCourseCount');
       assert.equal(await examPage.evaluate(() => currentLessonId), 'l14', 'El botón de reanudación no abrió la siguiente etapa');
       assert.deepEqual(examErrors, [], 'El recorrido del examen generó errores JavaScript: ' + examErrors.join(' | '));
     } finally {
