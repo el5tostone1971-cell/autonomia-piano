@@ -3128,13 +3128,34 @@ const THEORY_COURSE_PRACTICE=[
  {prompt:'Tocá Sol y después Do: resolvé de dominante a tónica.',notes:[67,72]},
  {prompt:'Tocá Re mayor ascendente: Fa y Do deben ser sostenidos.',notes:[62,64,66,67,69,71,73,74]}
 ];
-let theoryCoursePracticeExpected=[],theoryCoursePracticePlayed=[],theoryCoursePracticeActive=false;
+const THEORY_COURSE_TRANSFER=[
+ [69,70],[65,67],[62,66],[67,69,71,72,74,76,78,79],[65,67,69,70,72,74,76,77],
+ [64,66,67,69,71,72,74,76],[67,68,69],[66,65],[63,63],[71,73],[65,69],[62,69],[67,72,74],[69,74],[69,71,73,74,76,78,80,81]
+];
+const THEORY_COURSE_TRANSFER_PROMPTS=[
+ ['Transferencia: encontrá otro semitono entre La y Si♭.','Transferência: encontre outro semitom entre Lá e Si♭.'],
+ ['Transferencia: tocá Fa y Sol. Comprobá que hay dos semitonos.','Transferência: toque Fá e Sol. Confira que há dois semitons.'],
+ ['Transferencia: construí una tercera mayor desde Re hasta Fa♯.','Transferência: construa uma terça maior de Ré até Fá♯.'],
+ ['Transferencia: tocá Sol mayor completa. Aplicá T–T–S–T–T–T–S.','Transferência: toque Sol maior completa. Aplique T–T–S–T–T–T–S.'],
+ ['Transferencia: construí Fa mayor. Recordá que Si se convierte en Si♭.','Transferência: construa Fá maior. Lembre que Si se torna Si♭.'],
+ ['Transferencia: tocá Mi menor natural. Respetá T–S–T–T–S–T–T.','Transferência: toque Mi menor natural. Respeite T–S–T–T–S–T–T.'],
+ ['Transferencia: elevá Sol un semitono y volvé a La.','Transferência: eleve Sol um semitom e depois toque Lá.'],
+ ['Transferencia: tocá Fa♯ y después Fa natural.','Transferência: toque Fá♯ e depois Fá natural.'],
+ ['Transferencia: tocá Re♯ y Mi♭. En el piano comparten altura.','Transferência: toque Ré♯ e Mi♭. No piano, compartilham a mesma altura.'],
+ ['Transferencia: tocá Si y Do♯. Identificá la segunda mayor.','Transferência: toque Si e Dó♯. Identifique a segunda maior.'],
+ ['Transferencia: tocá Fa y La. Formá una tercera mayor.','Transferência: toque Fá e Lá. Forme uma terça maior.'],
+ ['Transferencia: tocá Re y La. Formá una quinta justa.','Transferência: toque Ré e Lá. Forme uma quinta justa.'],
+ ['Transferencia: tocá los grados I–IV–V de Sol mayor: Sol–Do–Re.','Transferência: toque os graus I–IV–V de Sol maior: Sol–Dó–Ré.'],
+ ['Transferencia: resolvé La–Re. En Re mayor, La es V y Re es I.','Transferência: resolva Lá–Ré. Em Ré maior, Lá é V e Ré é I.'],
+ ['Transferencia: construí La mayor completa, con Do♯, Fa♯ y Sol♯.','Transferência: construa Lá maior completa, com Dó♯, Fá♯ e Sol♯.']
+];
+let theoryCoursePracticeExpected=[],theoryCoursePracticePlayed=[],theoryCoursePracticeActive=false,theoryCourseStage='guided';
 function theoryCourseLesson(l){
  resetExercise();const t=THEORY_COURSE[l.theoryIndex],practice=THEORY_COURSE_PRACTICE[l.theoryIndex];if(!t||!practice)return toast('Contenido teórico o práctica no disponible.');
- theoryCoursePracticeExpected=practice.notes.slice();theoryCoursePracticePlayed=[];theoryCoursePracticeActive=false;
+ theoryCoursePracticeExpected=practice.notes.slice();theoryCoursePracticePlayed=[];theoryCoursePracticeActive=false;theoryCourseStage='guided';
  const opts=t.opts.map((v,i)=>'<button class="btn" type="button" onclick="answerTheoryCourse('+i+')">'+String.fromCharCode(65+i)+'. '+v+'</button>').join('');
  showHTML(shell('📘 '+t.topic,l.desc+'<br><br>'+t.explain+'<br><br><b>Ejemplo:</b> '+t.example,
- '<div class="note-box"><div class="pill">COMPRENDER ANTES DE RESPONDER</div><h3>'+t.q+'</h3><div class="row-controls">'+opts+'</div><p id="theoryCourseFeedback" class="muted" aria-live="polite">Elegí una respuesta. La explicación de corrección aparecerá después.</p><button class="btn primary" id="theoryCourseRetry" style="display:none" onclick="theoryCourseLesson(LESSONS.find(x=>x.id===currentLessonId))">Volver a intentar</button></div><div class="note-box" id="theoryCoursePractice" style="display:none"><b>Ahora demostralo en el piano</b><p id="theoryCoursePracticePrompt" class="muted">'+practice.prompt+'</p><div id="theoryCoursePracticeInput" class="target">—</div><div class="row-controls"><button class="btn" onclick="clearTheoryCoursePractice()">× Borrar intento</button><button class="btn good" onclick="checkTheoryCoursePractice()">Comprobar práctica</button></div><p id="theoryCoursePracticeFeedback" class="muted" aria-live="polite"></p></div>'+keyboard()));
+ '<div class="note-box"><div class="pill">COMPRENDER ANTES DE RESPONDER</div><h3>'+t.q+'</h3><div class="row-controls">'+opts+'</div><p id="theoryCourseFeedback" class="muted" aria-live="polite">Elegí una respuesta. La explicación de corrección aparecerá después.</p><button class="btn primary" id="theoryCourseRetry" style="display:none" onclick="theoryCourseLesson(LESSONS.find(x=>x.id===currentLessonId))">Volver a intentar</button></div><div class="note-box" id="theoryCoursePractice" style="display:none"><b id="theoryCoursePracticeStage">1/2 · Aplicación guiada</b><p id="theoryCoursePracticePrompt" class="muted">'+practice.prompt+'</p><div id="theoryCoursePracticeInput" class="target">—</div><div class="row-controls"><button class="btn" onclick="clearTheoryCoursePractice()">× Borrar intento</button><button class="btn good" onclick="checkTheoryCoursePractice()">Comprobar práctica</button></div><p id="theoryCoursePracticeFeedback" class="muted" aria-live="polite"></p><small class="muted">La comprobación mide alturas y orden; no evalúa todavía ritmo, duración ni digitación física.</small></div>'+keyboard()));
  window._theoryCourseAnswered=false;
 }
 function answerTheoryCourse(choice){
@@ -3146,7 +3167,25 @@ function answerTheoryCourse(choice){
 }
 function registerTheoryCoursePracticeNote(note){if(!theoryCoursePracticeActive||theoryCoursePracticePlayed.length>=theoryCoursePracticeExpected.length)return;theoryCoursePracticePlayed.push(note);const el=document.getElementById('theoryCoursePracticeInput');if(el)el.textContent=theoryCoursePracticePlayed.map(n=>localizedPianoNoteName(n)+(Math.floor(n/12)-1)).join(' · ');persistCurrentLessonDraft();}
 function clearTheoryCoursePractice(){theoryCoursePracticePlayed=[];const el=document.getElementById('theoryCoursePracticeInput');if(el)el.textContent='—';const msg=document.getElementById('theoryCoursePracticeFeedback');if(msg)msg.textContent=pianoTranslateText('Intento borrado. Volvé a tocar la secuencia.');persistCurrentLessonDraft();}
-function checkTheoryCoursePractice(){if(!theoryCoursePracticeActive)return;const msg=document.getElementById('theoryCoursePracticeFeedback');if(theoryCoursePracticePlayed.length!==theoryCoursePracticeExpected.length){if(msg)msg.textContent=pianoTranslateText('Faltan notas: '+theoryCoursePracticePlayed.length+' / '+theoryCoursePracticeExpected.length+'.');return}const wrong=theoryCoursePracticePlayed.findIndex((n,i)=>n!==theoryCoursePracticeExpected[i]);if(wrong>=0){const expected=theoryCoursePracticeExpected[wrong];if(msg)msg.textContent=pianoTranslateText('La nota '+(wrong+1)+' no coincide. Se esperaba '+localizedPianoNoteName(expected)+(Math.floor(expected/12)-1)+'. Corregí la secuencia y volvé a comprobar.');return}theoryCoursePracticeActive=false;complete(currentLessonId);if(msg)msg.textContent=pianoTranslateText('✓ Concepto comprendido y aplicado en el teclado. Lección completada.');}
+function checkTheoryCoursePractice(){
+ if(!theoryCoursePracticeActive)return;
+ const msg=document.getElementById('theoryCoursePracticeFeedback');
+ if(theoryCoursePracticePlayed.length!==theoryCoursePracticeExpected.length){if(msg)msg.textContent=pianoTranslateText('Faltan notas: '+theoryCoursePracticePlayed.length+' / '+theoryCoursePracticeExpected.length+'.');return}
+ const wrong=theoryCoursePracticePlayed.findIndex((n,i)=>n!==theoryCoursePracticeExpected[i]);
+ if(wrong>=0){const expected=theoryCoursePracticeExpected[wrong];if(msg)msg.textContent=pianoTranslateText('La nota '+(wrong+1)+' no coincide. Se esperaba '+localizedPianoNoteName(expected)+(Math.floor(expected/12)-1)+'. Corregí la secuencia y volvé a comprobar.');return}
+ if(theoryCourseStage==='guided'){
+  const l=LESSONS.find(x=>x.id===currentLessonId);if(!l||!THEORY_COURSE_TRANSFER[l.theoryIndex])return;
+  theoryCourseStage='transfer';theoryCoursePracticeExpected=THEORY_COURSE_TRANSFER[l.theoryIndex].slice();theoryCoursePracticePlayed=[];
+  const prompt=document.getElementById('theoryCoursePracticePrompt'),stage=document.getElementById('theoryCoursePracticeStage'),input=document.getElementById('theoryCoursePracticeInput');
+  if(prompt)prompt.textContent=courseLocal(THEORY_COURSE_TRANSFER_PROMPTS[l.theoryIndex][0],THEORY_COURSE_TRANSFER_PROMPTS[l.theoryIndex][1]);
+  if(stage)stage.textContent=courseLocal('2/2 · Transferencia a un ejemplo nuevo','2/2 · Transferência para um novo exemplo');
+  if(input)input.textContent='—';
+  if(msg)msg.textContent=courseLocal('✓ Aplicación guiada correcta. Ahora resolvé un ejemplo distinto, sin copiar la secuencia anterior.','✓ Aplicação guiada correta. Agora resolva um exemplo diferente, sem copiar a sequência anterior.');
+  persistCurrentLessonDraft();return;
+ }
+ theoryCoursePracticeActive=false;complete(currentLessonId);
+ if(msg)msg.textContent=courseLocal('✓ Concepto comprendido y transferido a un ejemplo nuevo. Lección completada.','✓ Conceito compreendido e transferido para um novo exemplo. Lição concluída.');
+}
 
 const CHORD_THEORY=[
 {topic:'Qué es una tríada',explain:'Una tríada es un acorde de tres notas distintas organizadas por terceras: fundamental, tercera y quinta. Se puede tocar en distintas octavas y seguir siendo el mismo acorde.',example:'Do–Mi–Sol: fundamental Do, tercera Mi y quinta Sol.',q:'¿Qué notas forman la estructura básica de una tríada?',opts:['Fundamental, tercera y quinta','Fundamental, cuarta y sexta','Tres notas consecutivas'],a:0,why:'Una tríada se construye apilando terceras: fundamental, tercera y quinta.'},
@@ -3760,7 +3799,7 @@ function persistCurrentLessonDraft(lastNote){
  const arrays={pattern:pattern.slice(),mem:mem.slice(),earInput:earInput.slice(),leftInput:leftInput.slice(),leftMidiInput:leftMidiInput.slice(),sepRightInput:sepRightInput.slice(),sepLeftInput:sepLeftInput.slice(),autoInput:autoInput.slice(),rhythmTimes:rhythmTimes.slice(),rhythmExpected:rhythmExpected.slice(),memoryExpectedSeq:memoryExpectedSeq.slice(),courseStaffExpected:courseStaffExpected.slice(),courseStaffNamed:courseStaffNamed.slice(),courseStaffPlayed:courseStaffPlayed.slice(),courseStaffTransfer,courseStaffTheoryIndex,courseStaffRhythmTimes:courseStaffRhythmTimes.slice(),theoryCoursePracticeExpected:theoryCoursePracticeExpected.slice(),theoryCoursePracticePlayed:theoryCoursePracticePlayed.slice()};
  const visible={};['doCount','patInput','memInput','mem2Input','leftInput','leftFeedback','rhythm2Input','rhythm2Msg','autoInput','earInput','sepRight','sepLeft','sepOrderMsg','readingInput','orientationCourseTarget','orientationCourseProgress','pulseCourseCount','echoCourseInput','courseStaffInput','courseTwoHandsCount','courseAutoInput','theoryCoursePracticeInput','courseAutoCount'].forEach(key=>{const el=document.getElementById(key);if(el)visible[key]=el.textContent});
  state.lessonDrafts=state.lessonDrafts||{};
- state.lessonDrafts[id]={version:2,arrays,visible,courseStaffStage,courseStaffTheoryPassed:!!window._courseStaffTheoryPassed,theoryCoursePracticeActive:!!theoryCoursePracticeActive,theoryCourseAnswered:!!window._theoryCourseAnswered,lastNote:Number(lastNote),updatedAt:new Date().toISOString()};
+ state.lessonDrafts[id]={version:2,arrays,visible,courseStaffStage,courseStaffTheoryPassed:!!window._courseStaffTheoryPassed,theoryCoursePracticeActive:!!theoryCoursePracticeActive,theoryCourseAnswered:!!window._theoryCourseAnswered,theoryCourseStage,lastNote:Number(lastNote),updatedAt:new Date().toISOString()};
  saveState();
 }
 function restoreGenericLessonDraft(l){
@@ -3784,12 +3823,12 @@ function restoreGenericLessonDraft(l){
  if(Array.isArray(a.theoryCoursePracticeExpected))theoryCoursePracticeExpected=a.theoryCoursePracticeExpected.slice();
  if(Array.isArray(a.theoryCoursePracticePlayed))theoryCoursePracticePlayed=a.theoryCoursePracticePlayed.slice();
  if(l?.kind==='staffcourse'){courseStaffStage=d.courseStaffStage||'name';window._courseStaffTheoryPassed=!!d.courseStaffTheoryPassed;}
- if(l?.kind==='theorycourse'){theoryCoursePracticeActive=!!d.theoryCoursePracticeActive;window._theoryCourseAnswered=!!d.theoryCourseAnswered;}
+ if(l?.kind==='theorycourse'){theoryCoursePracticeActive=!!d.theoryCoursePracticeActive;window._theoryCourseAnswered=!!d.theoryCourseAnswered;theoryCourseStage=d.theoryCourseStage||'guided';}
  const v=d.visible||{};Object.keys(v).forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=v[id]});
  if(l?.kind==='staffcourse'){renderCourseStaffInput();const prompt=document.getElementById('courseStaffPrompt'),choices=document.getElementById('courseStaffChoices'),theory=document.getElementById('courseStaffTheoryFeedback');if(courseStaffStage==='play'||courseStaffStage==='transferPlay'){if(prompt)prompt.textContent=pianoTranslateText(courseStaffStage==='play'?'2. Lectura correcta. Ahora tocá las cuatro notas en el teclado, en el mismo orden.':'4. Lectura correcta. Ahora tocá esta frase nueva en el teclado, en el mismo orden.');if(choices)choices.style.display='none';}
  if(courseStaffStage==='rhythm'){const panel=document.getElementById('courseStaffRhythmPanel');if(panel)panel.style.display='block';const count=document.getElementById('courseStaffRhythmCount');if(count)count.textContent='0 / '+courseStaffRhythmSlots.length;const msg=document.getElementById('courseStaffRhythmMsg');if(msg)msg.textContent=courseLocal('Sesión recuperada. Volvé a escuchar la cuenta para reiniciar este patrón.','Sessão recuperada. Ouça novamente a contagem para reiniciar este padrão.')}
  if(courseStaffStage==='transferName'&&document.getElementById('courseStaffScore')){document.getElementById('courseStaffScore').innerHTML=staffSvg(courseStaffExpected);if(choices)choices.style.display='flex';if(prompt)prompt.textContent=pianoTranslateText('3. Transferencia: leé esta frase nueva sin apoyarte en la anterior y elegí sus notas en orden.');}if(theory&&window._courseStaffTheoryPassed)theory.textContent=pianoTranslateText('✓ Concepto teórico recuperado. Continuá con la lectura.');}
- if(l?.kind==='theorycourse'){const panel=document.getElementById('theoryCoursePractice');if(panel&&window._theoryCourseAnswered)panel.style.display='block';const input=document.getElementById('theoryCoursePracticeInput');if(input)input.textContent=theoryCoursePracticePlayed.length?theoryCoursePracticePlayed.map(n=>localizedPianoNoteName(n)+(Math.floor(n/12)-1)).join(' · '):'—';}
+ if(l?.kind==='theorycourse'){const panel=document.getElementById('theoryCoursePractice');if(panel&&window._theoryCourseAnswered)panel.style.display='block';const stage=document.getElementById('theoryCoursePracticeStage'),prompt=document.getElementById('theoryCoursePracticePrompt');if(theoryCourseStage==='transfer'){if(stage)stage.textContent=courseLocal('2/2 · Transferencia a un ejemplo nuevo','2/2 · Transferência para um novo exemplo');const idx=l.theoryIndex;if(prompt&&THEORY_COURSE_TRANSFER_PROMPTS[idx])prompt.textContent=courseLocal(THEORY_COURSE_TRANSFER_PROMPTS[idx][0],THEORY_COURSE_TRANSFER_PROMPTS[idx][1]);}const input=document.getElementById('theoryCoursePracticeInput');if(input)input.textContent=theoryCoursePracticePlayed.length?theoryCoursePracticePlayed.map(n=>localizedPianoNoteName(n)+(Math.floor(n/12)-1)).join(' · '):'—';}
 }
 function matchPrefix(arr,expected,pc){if(arr.length<expected.length){if(pc===expected[arr.length])arr.push(pc);else if(pc===expected[0]){arr.length=0;arr.push(pc)}}return arr.length}
 function recordMemoryEvidence(ok,sequence){
