@@ -56,7 +56,7 @@
       case 'l2': playSeqTest(['C','D','E','F','G','F','E','D','C'].map(x=>midi(x))); checkPattern('l2',patternExpected,'right'); break;
       case 'l3': rhythmTimes=[0,600,1200,1800,2400,3000,3600,4200]; checkRhythm('l3'); break;
       case 'l4': memoryExpectedSeq=['C','D','E','D','C'];hideMemory();playSeqTest(memoryExpectedSeq.map(x=>midi(x)));checkMemory();break;
-      case 'l5': earRound=[60,62,64]; earInput=['C','D','E']; checkEar(); completeEarAndContinue(); break;
+      case 'l5': earRound=[60,62,64]; window._earContourSolved=false; checkEarContour('up-up'); earInput=['C','D','E']; checkEar(); completeEarAndContinue(); break;
       case 'l6': [['C',[60,64,67]],['G',[55,59,62]],['Am',[57,60,64]],['F',[53,57,60]]].forEach(([_,ns])=>playSeqTest(ns)); checkChords('l6'); break;
       case 'l7': playSeqTest([48,43,45,41]); checkPattern('l7',[48,43,45,41],'left'); break;
       case 'l8': playSeqTest(['C','D','E','G'].map(x=>midi(x,4))); playSeqTest(['C','G','A','F'].map(x=>midi(x,3))); checkSeparate('l8'); break;
@@ -327,7 +327,7 @@
  // Initial diagnostic.
  try{state=clone(defaultState);state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:80})),};finishEntryDiagnostic();assert(state.god.diagnostic.score===80,'diagnóstico no calculó promedio');pass('Diagnóstico inicial','8 pruebas consolidan perfil')}catch(e){fail('Diagnóstico inicial',e)}
  // Ear basic.
- try{state=clone(defaultState);show('ear');earRound=[60,62,64];earInput=['C','D','E'];window._earContourSolved=true;checkEar();assert(window._earSolved===true,'oído no marcó solución');completeEarAndContinue();assert(state.lessons.l5,'oído no completó');pass('Oído básico','respuesta y continuación funcionan')}catch(e){fail('Oído básico',e)}
+ try{state=clone(defaultState);show('ear');earRound=[60,62,64];window._earContourSolved=false;checkEarContour('up-down');assert(window._earContourSolved!==true,'contorno incorrecto aceptado');checkEarContour('up-up');earInput=['C','D','E'];checkEar();assert(window._earSolved===true,'oído no marcó solución');completeEarAndContinue();assert(state.lessons.l5,'oído no completó');pass('Oído básico','respuesta y continuación funcionan')}catch(e){fail('Oído básico',e)}
  // Accompaniment chord feedback.
  try{state=clone(defaultState);showHTML(accompaniment());accChordFeedback('C');assert(document.getElementById('accDetected').textContent.includes('C'),'acompañamiento no actualizó feedback');pass('Acompañamiento','feedback de acorde funciona')}catch(e){fail('Acompañamiento',e)}
  // Deep structural diagnostics.
