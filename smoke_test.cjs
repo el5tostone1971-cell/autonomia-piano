@@ -191,6 +191,8 @@ const assert = require('node:assert/strict');
     await page.evaluate(() => {
       const piece = repertoireLibrary.find(item => item.id === 'rp10');
       if (!piece) throw new Error('No existe la pieza brasileña de prueba rp10');
+      state.repertoireProgress=state.repertoireProgress||{};
+      state.repertoireProgress.rp10=25; // Simula una pieza previamente iniciada: debe poder reanudarse aunque esté bloqueada para nuevos alumnos.
       selectLibraryPiece('rp10');
       startRepertoireLearn();
     });
