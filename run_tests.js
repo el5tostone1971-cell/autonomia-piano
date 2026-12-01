@@ -568,6 +568,7 @@
    state.repertoireMilestones[piece.id]={learn:true,read:true,play:true};state.repertoireProgress[piece.id]=75;repertoirePiece=piece;
    startRepertoireAutonomy();
    assert(repertoireAutonomyMode,'no se activó la etapa final de autonomía');
+   assert(window._repBeatTimer!==null,'la autonomía no activó el pulso audible');
    assert(twoHandsPhrase.events.length===piece.notes.length,'la autonomía no evalúa la pieza completa');
    assert(twoHandsPhrase.events.every(event=>event.left.length===expectedLeftSizes[i]&&event.right.length===1),'la dificultad de la mano izquierda no progresa por nivel');
    assert(!document.querySelector('.two-hands-score'),'la autonomía revela la partitura o las notas objetivo');
@@ -583,7 +584,8 @@
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
     assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===piece.notes.length,'la prueba completa de ambas manos no quedó guardada');
     assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
-   }else{repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false}
+    assert(window._repBeatTimer===null,'el metrónomo siguió sonando después de completar autonomía');
+   }else{stopRepertoirePulse();repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false}
   }
   const lockedState=clone(defaultState);state=lockedState;state.repertoireMilestones={};state.repertoireProgress={};repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
   assert(!repertoireAutonomyMode,'la autonomía se habilitó antes de completar las tres primeras etapas');
