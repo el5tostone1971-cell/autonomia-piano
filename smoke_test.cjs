@@ -752,7 +752,7 @@ const assert = require('node:assert/strict');
     assert.match(motorPortugueseAudit.memory2,/sete notas/i,'A explicação da memória em blocos não foi traduzida com a quantidade correta de notas');
     assert.match(motorPortugueseAudit.memory2,/Conferir memória/i,'O botão de conferir memória não foi traduzido');
     assert.match(motorPortugueseAudit.autonomy,/Memória sem dicas/i,'A memória imediata sem pistas não foi traduzida');
-    assert.match(motorPortugueseAudit.autonomy,/Verificar autonomia/i,'O botão de autonomia não foi traduzido');
+    assert.match(motorPortugueseAudit.autonomy,/Conferir memória imediata/i,'O botão da prova de memória imediata não foi traduzido');
 
     // El oído avanzado debe traducir las opciones y evaluar la respuesta portuguesa correcta.
     const earPortugueseAudit = await page.evaluate(() => {
