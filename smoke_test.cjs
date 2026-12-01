@@ -269,6 +269,8 @@ const assert = require('node:assert/strict');
     const bandAutoStopAudit = await page.evaluate(() => {
       const piece=repertoireLibrary.find(item=>item.id==='rp10');
       piece.notes=[60,62,64,65,67,69,71,72];piece.dur=Array(8).fill(1);
+      state.repertoireProgress=state.repertoireProgress||{};state.repertoireProgress.rp10=25;
+      state.repertoireSessions=state.repertoireSessions||{};delete state.repertoireSessions.rp10;
       selectLibraryPiece('rp10');setRepertoireTempo(100);
       repertoirePlayedHistory=[{name:'Re',oct:4,correct:false}];
       const history=document.getElementById('repertoirePlayedNotes');if(history)history.textContent='Re4 ✗';
