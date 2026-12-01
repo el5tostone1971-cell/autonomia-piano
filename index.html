@@ -2579,8 +2579,11 @@ function getFinalExamState(){
  e.passed=e.passed&&typeof e.passed==='object'?e.passed:{};
  return e;
 }
+function isCourseComplete(){
+ return LESSONS.length===90&&LESSONS.every(lesson=>!!state.lessons?.[lesson.id]);
+}
 function finalExamView(){
- const pt=pianoLanguage==='pt',exam=getFinalExamState(),passed=FINAL_EXAM_TASKS.filter(t=>!!exam.passed[t.id]).length,total=FINAL_EXAM_TASKS.length,unlocked=state.day>=90;
+ const pt=pianoLanguage==='pt',exam=getFinalExamState(),passed=FINAL_EXAM_TASKS.filter(t=>!!exam.passed[t.id]).length,total=FINAL_EXAM_TASKS.length,unlocked=state.day>=90&&isCourseComplete();
  const rows=FINAL_EXAM_TASKS.map((t,i)=>{
   const done=!!exam.passed[t.id],current=exam.running&&exam.currentLessonId===t.id;
   const title=pt?t.titlePt:t.title;
@@ -2589,7 +2592,7 @@ function finalExamView(){
  }).join('');
  const title=pt?'Exame final de autonomia':'Examen final de autonomía';
  const subtitle=pt?'Uma avaliação prática em nove etapas. Você precisa demonstrar cada competência tocando; não basta ter concluído as lições anteriormente.':'Una evaluación práctica en nueve etapas. Tenés que demostrar cada competencia tocando; no alcanza con haber aprobado las lecciones anteriormente.';
- const lock=pt?'Complete o percurso de 90 dias para desbloquear o exame final.':'Completá el recorrido de 90 días para desbloquear el examen final.';
+ const lock=pt?'Conclua as 90 lições do percurso para liberar o exame final.':'Completá las 90 lecciones del recorrido para desbloquear el examen final.';
  const button=!unlocked?(pt?'Exame bloqueado':'Examen bloqueado'):exam.running?(pt?'Continuar exame':'Continuar examen'):exam.completed?(pt?'Repetir exame':'Repetir examen'):(pt?'Começar exame':'Comenzar examen');
  const result=exam.completed?(pt?'Aprovado · 9 de 9 etapas concluídas.':'Aprobado · 9 de 9 etapas completadas.'):'';
  return shell('🎓 '+title,subtitle,
@@ -2602,7 +2605,7 @@ function finalExamView(){
  );
 }
 function startFinalExam(){
- if(state.day<90){toast(pianoLanguage==='pt'?'O exame final é liberado ao chegar ao dia 90.':'El examen final se desbloquea al llegar al día 90.');show('finalExam');return}
+ if(state.day<90||!isCourseComplete()){toast(pianoLanguage==='pt'?'O exame final é liberado depois de concluir as 90 lições.':'El examen final se habilita después de completar las 90 lecciones.');show('finalExam');return}
  const e=getFinalExamState();e.running=true;e.completed=false;e.passed={};e.currentLessonId=FINAL_EXAM_TASKS[0].id;e.startedAt=new Date().toISOString();e.completedAt=null;e.attempts=(Number(e.attempts)||0)+1;e.updatedAt=e.startedAt;saveState();openLesson(e.currentLessonId);
 }
 function continueFinalExam(){
