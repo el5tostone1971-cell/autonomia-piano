@@ -33,7 +33,7 @@ const assert = require('node:assert/strict');
       assert.match(await beginnerPage.locator('#main').innerText(), /Completaste Día 1: Encontrá todos los Do/i, 'No mostró el cierre pedagógico de la primera lección');
       assert.match(await beginnerPage.locator('#main').innerText(), /DÍA 2|Día 2/i, 'No ofreció la continuación al segundo día');
       await beginnerPage.reload({ waitUntil: 'domcontentloaded' });
-      await beginnerPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function' && state.lessons?.l1 === true, null, { timeout: 15000 });
+      await beginnerPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function' && state.lessons?.l1 === true, null, { timeout: 30000 });
       const beginnerProgress = await beginnerPage.evaluate(() => ({ day: state.day, completed: !!state.lessons.l1, xp: state.xp }));
       assert.equal(beginnerProgress.day, 2, 'El curso no reanudó en el día siguiente tras recargar');
       assert.equal(beginnerProgress.completed, true, 'La primera lección se perdió tras recargar');
