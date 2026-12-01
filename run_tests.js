@@ -583,7 +583,7 @@
   }
   const lockedState=clone(defaultState);state=lockedState;repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
   assert(!repertoireAutonomyMode,'la autonomía se habilitó antes de completar las tres primeras etapas');
-  state=savedState;repertoirePiece=savedPiece;repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;
+  state=savedState;repertoirePiece=savedPiece;repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;saveState();
   pass('Bloque 4 · autonomía a dos manos','cuatro etapas, ocho bloques sin pistas, armonía izquierda creciente por nivel y desbloqueo secuencial');
  }catch(e){fail('Bloque 4 · autonomía a dos manos',e);repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
  // Block 3 · MIDI input/output must preserve the exact incoming pitch.
