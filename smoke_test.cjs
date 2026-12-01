@@ -85,6 +85,28 @@ const assert = require('node:assert/strict');
       await touchPage.reload({ waitUntil: 'domcontentloaded' });
       await touchPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function', null, { timeout: 10000 });
       assert.match(await touchPage.title(), /Autonomía Piano/i, 'La aplicación no pudo abrirse sin conexión después de instalar el caché');
+
+      // La app también debe poder guardar sin red y recuperar el respaldo IndexedDB
+      // aunque se pierdan las dos copias de localStorage.
+      await touchPage.evaluate(async () => {
+        state.god = state.god || {};
+        state.god.offlineSmokePersistence = 'offline-indexeddb-ok';
+        if (!saveState()) throw new Error('No se pudo guardar el marcador offline en localStorage');
+        await window._progressBackupPromise;
+        localStorage.removeItem(KEY);
+        localStorage.removeItem('autonomia-piano-progress-backup');
+      });
+      await touchPage.reload({ waitUntil: 'domcontentloaded' });
+      await touchPage.waitForFunction(
+        () => typeof window.selectLibraryPiece === 'function' && state.god?.offlineSmokePersistence === 'offline-indexeddb-ok',
+        null,
+        { timeout: 15000 }
+      );
+      assert.equal(
+        await touchPage.evaluate(() => state.god.offlineSmokePersistence),
+        'offline-indexeddb-ok',
+        'El progreso guardado offline no se recuperó desde IndexedDB al faltar localStorage'
+      );
       await touchContext.setOffline(false);
       assert.deepEqual(touchErrors, [], 'La emulación táctil generó errores JavaScript: ' + touchErrors.join(' | '));
     } finally {
