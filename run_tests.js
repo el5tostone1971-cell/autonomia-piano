@@ -573,6 +573,10 @@
    assert(!document.querySelector('.two-hands-score'),'la autonomía revela la partitura o las notas objetivo');
    assert(document.getElementById('main').innerText.includes('No se muestran las notas objetivo'),'la pantalla no explica que la etapa se hace sin pistas');
    if(i===0){
+    const beatMs=60000/twoHandsPhrase.tempo;twoHandsStep=2;twoHandsTimes=[100,100+beatMs];saveRepertoireAutonomySession();
+    assert(state.repertoireSessions.rp1.mode==='autonomy'&&state.repertoireSessions.rp1.index===2,'el avance parcial de autonomía no se guardó');
+    startRepertoireAutonomy();
+    assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
     twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=Array.from({length:8},(_,j)=>j*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;
     checkTwoHands();
     assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
