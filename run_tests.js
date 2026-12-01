@@ -153,6 +153,8 @@
   assert(Array.isArray(FOCI)&&FOCI.length===15,'Nivel 3 debe tener 15 focos, uno por día');
   assert(new Set(FOCI.map(f=>f[0])).size===15,'Nivel 3 repite títulos de foco');
   assert(FOCI.every(f=>f[0]&&f[1]&&f[1].length>=70),'Hay focos sin explicación o aplicación suficiente');
+  assert(THEORY_COURSE.length===15&&THEORY_COURSE_TRANSFER.length===15&&THEORY_COURSE_TRANSFER_PROMPTS.length===15,'Nivel 3 no tiene quince transferencias');
+  assert(THEORY_COURSE_TRANSFER.every((seq,i)=>seq.length>0&&seq.join(',')!==THEORY_COURSE_PRACTICE[i].notes.join(',')),'Alguna transferencia repite exactamente el ejemplo guiado');
   const level3=LESSONS.filter(l=>l.day>=31&&l.day<=45);
   assert(level3.length===15&&level3.every((l,i)=>l.theoryIndex===i&&l.desc.includes(FOCI[i][1])),'Las quince lecciones no usan su foco correspondiente');
   pass('Nivel 3 · 15 focos únicos','progresión sin repetición; cada día incluye concepto y aplicación al teclado');
