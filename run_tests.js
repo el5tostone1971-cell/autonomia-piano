@@ -1244,6 +1244,38 @@
   }finally{state=original.state;complete=original.complete;diagnose=original.diagnose;rhythmTimes=original.rhythmTimes;rhythmExpected=original.rhythmExpected;rhythm2ExpectedStart=original.rhythm2ExpectedStart;pattern=original.pattern;patternExpected=original.patternExpected;window._rhythmStart=original.rhythmStart;window._rhythmArmed=original.rhythmArmed}
   pass('Bloque B · entrada y pulso en lecciones 3 y 10','rechaza entradas tardías aunque los intervalos sean regulares y exige escuchar el modelo');
  }catch(e){fail('Bloque B · entrada y pulso en lecciones 3 y 10',e)}
+
+ // Bloque C · recorrido completo de una canción MIDI: acorde simultáneo, corrección,
+ // avance por frases y guardado final del progreso real.
+ try{
+  const previous={state,practice:importedSongPractice,showHTML,saveState};
+  try{
+   state=clone(defaultState);
+   state.god=state.god||{};state.god.library=[{id:'block-c-full-song',title:'Canción de integración',source:'midi',data:{tempo:120,meter:{numerator:4,denominator:4},sequence:[
+    {midi:60,startMs:0,durationMs:400,track:0},{midi:64,startMs:0,durationMs:400,track:0},
+    {midi:62,startMs:500,durationMs:400,track:0}
+   ]}}];
+   importedSongPractice={songId:null,index:0,correct:0,errors:0,history:[],playing:false,paused:false,waiting:false,waitGroup:[],currentNotes:[]};
+   startImportedSongPractice('block-c-full-song');
+   assert(importedSongPractice.mode==='wait'&&importedSongPractice.waiting,'la canción no abrió en modo de aprendizaje guiado');
+   assert(importedSongPractice.waitGroup.length===2&&importedSongPractice.waitRemaining.size===2,'el acorde simultáneo se dividió o perdió una nota');
+   registerImportedSongPractice(65);
+   assert(importedSongPractice.index===0&&importedSongPractice.waitRemaining.size===2&&importedSongPractice.errors===1,'una nota incorrecta avanzó o eliminó el acorde objetivo');
+   registerImportedSongPractice(60);
+   assert(importedSongPractice.index===0&&importedSongPractice.waitRemaining.size===1,'la primera nota del acorde completó prematuramente el bloque');
+   registerImportedSongPractice(64);
+   assert(importedSongPractice.index===2&&importedSongPractice.waiting&&importedSongPractice.waitGroup.length===1,'no avanzó al siguiente ataque después de completar el acorde');
+   registerImportedSongPractice(62);
+   assert(importedSongPractice.index===3&&!importedSongPractice.waiting,'no completó la canción tras tocar la última nota');
+   assert(importedSongPractice.correct===3&&importedSongPractice.errors===1,'el balance final no separa aciertos y errores');
+   assert(state.god.music.songPractice['block-c-full-song'].index===3,'el progreso final no quedó guardado');
+   assert(state.god.music.songPractice['block-c-full-song'].history.length===4,'el historial no guardó los cuatro intentos');
+  }finally{
+   stopImportedSongPlayback();state=previous.state;importedSongPractice=previous.practice;showHTML=previous.showHTML;saveState=previous.saveState;
+  }
+  pass('Bloque C · canción MIDI de principio a fin','acorde simultáneo + corrección sin avance falso + secuencia completa + persistencia');
+ }catch(e){fail('Bloque C · canción MIDI de principio a fin',e)}
+
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();
