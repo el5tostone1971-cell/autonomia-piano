@@ -1287,7 +1287,7 @@
    importedSongPractice={songId:'pt-song-ui',index:0,correct:0,errors:0,history:[],tempoScale:.75,metronomeEnabled:true,trackFilter:null,handFilter:'both',message:'Escolha uma velocidade e reproduza o tema.'};
    pianoLanguage='pt';openGodFeature('06');
    let ui=panel.innerText;
-   assert(ui.includes('Sua música entra no Autonomia Piano')&&ui.includes('Arquivos importados'),'o importador não foi localizado para português: '+ui.slice(0,700));
+   assert(ui.includes('Sua música, sua prática')&&ui.includes('Importações recentes')&&ui.includes('Com MIDI você pode'),'o importador não foi localizado para português: '+ui.slice(0,1000));
    openGodFeature('12');ui=panel.innerText;
    for(const phrase of ['APRENDER SUA MÚSICA COMPLETA','Faixas da música','Todas as faixas','Ambas as mãos','Mão direita','Mão esquerda','Velocidade da música','Teclado-guia','Minhas músicas'])assert(ui.includes(phrase),'faltou tradução na prática de música: '+phrase);
   }finally{
