@@ -1115,6 +1115,25 @@
   assert(view.includes('Escuchar ejemplo'),'El botón de escucha no está visible');
   pass('Técnica · ejemplo musical audible','reproduce la secuencia completa respetando negras, corcheas y notas sostenidas');
  }catch(e){fail('Técnica · ejemplo musical audible',e)}
+ // Block B · legacy rhythm lessons must validate the first entry against the count-in.
+ try{
+  const original={state,complete,diagnose,rhythmTimes:rhythmTimes.slice(),rhythmExpected:rhythmExpected.slice(),rhythm2ExpectedStart,pattern:pattern.slice(),patternExpected:patternExpected.slice(),rhythmStart:window._rhythmStart,rhythmArmed:window._rhythmArmed};
+  try{
+   state=clone(defaultState);state.lessons={};complete=id=>{state.lessons[id]=true};diagnose=()=>{};
+   window._rhythmStart=1000;window._rhythmArmed=true;rhythmTimes=[2000,2600,3200,3800,4400,5000,5600,6200];checkRhythm('l3');
+   assert(!state.lessons.l3,'La lección 3 aprobó ocho ataques regulares que empezaron un segundo tarde');
+   window._rhythmStart=1000;window._rhythmArmed=true;rhythmTimes=[1000,1600,2200,2800,3400,4000,4600,5200];checkRhythm('l3');
+   assert(state.lessons.l3,'La lección 3 rechazó una secuencia alineada con su cuenta');
+   state.lessons={};patternExpected=['C','D','E','G','E','D','C'];pattern=patternExpected.slice();rhythmExpected=[0,600,1200,1800,2400,3000,3600];
+   rhythm2ExpectedStart=2500;rhythmTimes=[3500,4100,4700,5300,5900,6500,7100];checkRhythm2('l10');
+   assert(!state.lessons.l10,'La lección 10 aprobó intervalos regulares con entrada tardía');
+   rhythm2ExpectedStart=2500;rhythmTimes=[2500,3100,3700,4300,4900,5500,6100];checkRhythm2('l10');
+   assert(state.lessons.l10,'La lección 10 rechazó una melodía alineada con el modelo');
+   state.lessons={};rhythm2ExpectedStart=null;checkRhythm2('l10');
+   assert(!state.lessons.l10,'La lección 10 aprobó sin escuchar antes el modelo');
+  }finally{state=original.state;complete=original.complete;diagnose=original.diagnose;rhythmTimes=original.rhythmTimes;rhythmExpected=original.rhythmExpected;rhythm2ExpectedStart=original.rhythm2ExpectedStart;pattern=original.pattern;patternExpected=original.patternExpected;window._rhythmStart=original.rhythmStart;window._rhythmArmed=original.rhythmArmed}
+  pass('Bloque B · entrada y pulso en lecciones 3 y 10','rechaza entradas tardías aunque los intervalos sean regulares y exige escuchar el modelo');
+ }catch(e){fail('Bloque B · entrada y pulso en lecciones 3 y 10',e)}
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();
