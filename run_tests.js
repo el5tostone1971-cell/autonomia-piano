@@ -308,7 +308,7 @@
   checkPattern('l12',['C','D','E','F','G','A','B'],'autonomy');
   assert(state.god.memoryAssessment.attempts===1&&state.god.memoryAssessment.correct===1,'la prueba final sin pistas no registró evidencia de memoria');
   assert(memoryAttemptScored===true,'la prueba final permitió puntuar dos veces el mismo intento');
-  const before=state.skills.memory||0;
+  const before=state.skills.memory||0;memoryAttemptScored=false;
   assert(recordMemoryEvidence(true,'CDEFGAB')===false,'la misma frase volvió a registrarse');
   assert((state.skills.memory||0)===before&&state.god.memoryAssessment.attempts===1,'la evidencia duplicada alteró la competencia');
   state=clone(defaultState);memoryAttemptScored=false;
@@ -316,7 +316,6 @@
   assert(state.god.memoryAssessment.attempts===3&&state.god.memoryAssessment.correct===2,'no acumuló tres evidencias independientes');
   assert(state.skills.memory===2,'no acreditó memoria con dos aciertos de tres intentos');
   pass('Memoria · evidencia independiente','prueba sin pistas + anti-duplicado + dominio por lote 2/3');
-  Object.assign({},{ });
   state=previous.state;memoryAttemptScored=previous.memoryAttemptScored;autoChallengeReady=previous.autoChallengeReady;autoInput=previous.autoInput;
  }catch(e){fail('Memoria · evidencia independiente',e)}
 
