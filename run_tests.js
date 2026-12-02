@@ -343,7 +343,7 @@
  try{state=clone(defaultState);state.skills.left=47;state.god.skillEvidenceLog=[];const scores={orientation:80,pattern:90,rhythm:80,reading:30,ear:80,chords:80,memory:80,technique:100};state.god.diagnostic={running:true,results:ENTRY_TASKS.map(t=>({id:t.id,score:scores[t.id]}))};finishEntryDiagnostic();assert(state.skills.right===90,'la lectura se mezcló con la secuencia de mano derecha');assert(state.skills.reading===30,'no se registró lectura como competencia independiente');assert(state.skills.left===47,'el registro grave se atribuyó a la mano izquierda');assert(state.god.diagnostic.skills.left===47,'el perfil informó una medición de mano izquierda inexistente');pass('Diagnóstico · competencias independientes','lectura separada; mano izquierda no inferida desde el registro grave')}catch(e){fail('Diagnóstico · competencias independientes',e)}
  // Bloque B · oído avanzado: intervalos identificables y evidencia separada por competencia.
  try{
-  const previous={state,earAdvancedState,pianoLanguage,random:Math.random,playSeq};
+  const previous={state,earAdvancedState,pianoLanguage,random:Math.random,playSeq,scheduleToneEvents};
   try{
    state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
    earAdvancedState={piece:0,question:{type:'interval'},answer:[],score:0,rounds:0,started:false};
@@ -360,8 +360,19 @@
    assert(state.skills.ear===5&&state.earAdvanced.byType.interval.mastered===true,'No acreditó oído con 8/10 evidencias independientes');
    for(let i=0;i<10;i++)recordEarAdvancedResult({type:'memory',playNotes:[70+i,71+i],_answered:false,xp:0},true);
    assert(state.skills.ear===5&&!state.earAdvanced.byType.memory?.mastered,'La memoria acreditó indebidamente oído');
-   pass('Bloque B · oído avanzado','7 intervalos identificables ES/PT; 8/10 pruebas independientes acreditan oído; memoria queda excluida');
-  }finally{state=previous.state;earAdvancedState=previous.earAdvancedState;pianoLanguage=previous.pianoLanguage;Math.random=previous.random;playSeq=previous.playSeq;}
+   // La tónica se deduce del contexto armónico; la melodía no empieza ni termina en la respuesta.
+   state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+   pianoLanguage='es';Math.random=()=>0;let tonicEvents=[];scheduleToneEvents=events=>{tonicEvents=events};playSeq=()=>{};
+   earAdvancedState={piece:0,question:{type:'tonic',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+   earAdvancedPlay();const tonicQ=earAdvancedState.question;
+   assert(tonicQ.tonicRoot===48,'No guardó la tónica real del estímulo');
+   assert(tonicQ.playNotes.length===6&&tonicQ.playNotes.every(n=>n%12!==tonicQ.tonicRoot%12),'La melodía revela la tónica por repetición directa');
+   assert(tonicQ.playNotes[0]!==tonicQ.tonicRoot&&tonicQ.playNotes.at(-1)!==tonicQ.tonicRoot,'La melodía empieza o termina en la tónica');
+   assert(tonicEvents.filter(e=>e.at===0).length===3&&tonicEvents.some(e=>e.note===tonicQ.tonicRoot&&e.at===0),'Falta el acorde contextual de tónica');
+   earAdvancedState.started=true;earAdvancedState.answer=[tonicQ.tonicRoot];earAdvancedCheckKeyboard();
+   assert(state.earAdvanced.byType.tonic.correct===1,'No aceptó la tónica real como respuesta');
+   pass('Bloque B · oído avanzado','intervalos ES/PT + evidencia independiente + tónica contextual sin revelar la respuesta en la melodía');
+  }finally{state=previous.state;earAdvancedState=previous.earAdvancedState;pianoLanguage=previous.pianoLanguage;Math.random=previous.random;playSeq=previous.playSeq;scheduleToneEvents=previous.scheduleToneEvents;}
  }catch(e){fail('Bloque B · oído avanzado',e)}
  
  // Ear basic.
