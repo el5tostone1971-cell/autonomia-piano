@@ -491,8 +491,8 @@
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
   }
   assert(state.god.finalExam.completed&&!state.god.finalExam.running,'el examen no cerró como aprobado');
-  assert(state.skills.autonomy===15,'el examen integral aprobado no acreditó autonomía independiente');
-  assert(state.god.skillEvidenceLog.some(item=>item.category==='finalExam'&&item.skills.autonomy===15),'la autonomía no quedó respaldada por evidencia del examen final');
+  assert(state.skills.autonomy===10,'el examen integral aprobado no acreditó autonomía independiente dentro del límite de evidencia');
+  assert(state.god.skillEvidenceLog.some(item=>item.category==='finalExam'&&item.skills.autonomy===10),'la autonomía no quedó respaldada por evidencia del examen final');
   assert(Object.keys(state.god.finalExam.passed).length===9,'el resultado final no contiene las nueve etapas');
   assert(state.xp===123,'repetir las lecciones del examen otorgó XP duplicada');
   assert(finalExamView().includes('9/9'),'la pantalla final no muestra el resultado completo');
