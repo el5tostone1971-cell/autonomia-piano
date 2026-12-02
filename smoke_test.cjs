@@ -1280,15 +1280,14 @@ const assert = require('node:assert/strict');
     // Recuperación de conflicto: el perfil principal y la copia secundaria se fusionan sin perder hitos.
     const mergeContext = await browser.newContext({viewport:{width:1280,height:900}});
     try {
-      const mergePage=await mergeContext.newPage();
-      await mergePage.goto(process.env.APP_URL||'http://127.0.0.1:10000/',{waitUntil:'domcontentloaded'});
-      await mergePage.waitForFunction(() => typeof window.selectLibraryPiece==='function',null,{timeout:20000});
-      await mergePage.evaluate(() => {
+      await mergeContext.addInitScript(() => {
+        if(location.origin==='null')return;
         localStorage.setItem('autonomia-piano-v6.1',JSON.stringify({day:2,xp:20,lessons:{l1:true},skills:{orientation:20}}));
         localStorage.setItem('autonomia-piano-progress-backup',JSON.stringify({day:4,xp:80,lessons:{l2:true},skills:{reading:30}}));
-        localStorage.setItem('autonomia-piano-v5','{respaldo antiguo dañado');
+        localStorage.setItem('autonomia-piano-v5','{respaldo antigo danificado');
       });
-      await mergePage.reload({waitUntil:'domcontentloaded'});
+      const mergePage=await mergeContext.newPage();
+      await mergePage.goto(process.env.APP_URL||'http://127.0.0.1:10000/',{waitUntil:'domcontentloaded'});
       await mergePage.waitForFunction(() => typeof window.selectLibraryPiece==='function'&&state.lessons?.l1&&state.lessons?.l2,null,{timeout:20000});
       const mergedOnBoot=await mergePage.evaluate(() => ({day:state.day,xp:state.xp,l1:!!state.lessons.l1,l2:!!state.lessons.l2,orientation:state.skills.orientation,reading:state.skills.reading}));
       assert.ok(mergedOnBoot.day>=4&&mergedOnBoot.xp>=80,'El arranque no eligió el progreso más avanzado: '+JSON.stringify(mergedOnBoot));
