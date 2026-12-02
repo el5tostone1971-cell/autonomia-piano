@@ -1248,6 +1248,8 @@ const assert = require('node:assert/strict');
       file: state.lessons?.['__smoke_file_backup__'] === true
     }));
     assert.deepEqual(importedBackupAfterReload, { local: true, file: true }, 'La importación de archivo no combinó ambos progresos o no persistió tras recargar');
+    // La vista de ajustes se reconstruye tras recargar; volver a abrirla antes de usar su selector.
+    await page.evaluate(() => show('settings'));
     // Un archivo dañado no puede modificar ni reemplazar el progreso activo.
     const beforeInvalidImport = await page.evaluate(() => ({day:state.day,xp:state.xp,lessons:{...state.lessons}}));
     await backupInput.setInputFiles({name:'respaldo-danado.json',mimeType:'application/json',buffer:Buffer.from('{ esto no es JSON')});
