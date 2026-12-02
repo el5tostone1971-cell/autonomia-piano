@@ -301,6 +301,25 @@
   clearCourseTwoHands();
   pass('Dos manos · ventana y patrones variables','descarta notas dispersas y valida bloques con cantidades distintas');
  }catch(e){fail('Dos manos · ventana y patrones variables',e)}
+ // Memory assessment: the no-clue seven-note challenge must contribute independent evidence.
+ try{
+  const previous={state,memoryAttemptScored,autoChallengeReady,autoInput};
+  state=clone(defaultState);memoryAttemptScored=false;autoChallengeReady=true;autoInput=['C','D','E','F','G','A','B'];
+  checkPattern('l12',['C','D','E','F','G','A','B'],'autonomy');
+  assert(state.god.memoryAssessment.attempts===1&&state.god.memoryAssessment.correct===1,'la prueba final sin pistas no registró evidencia de memoria');
+  assert(memoryAttemptScored===true,'la prueba final permitió puntuar dos veces el mismo intento');
+  const before=state.skills.memory||0;
+  assert(recordMemoryEvidence(true,'CDEFGAB')===false,'la misma frase volvió a registrarse');
+  assert((state.skills.memory||0)===before&&state.god.memoryAssessment.attempts===1,'la evidencia duplicada alteró la competencia');
+  state=clone(defaultState);memoryAttemptScored=false;
+  for(const [seq,ok] of [['CDEFG',true],['DEFG A'.replace(/ /g,''),true],['EFGAB',false]]){memoryAttemptScored=false;recordMemoryEvidence(ok,seq)}
+  assert(state.god.memoryAssessment.attempts===3&&state.god.memoryAssessment.correct===2,'no acumuló tres evidencias independientes');
+  assert(state.skills.memory===2,'no acreditó memoria con dos aciertos de tres intentos');
+  pass('Memoria · evidencia independiente','prueba sin pistas + anti-duplicado + dominio por lote 2/3');
+  Object.assign({},{ });
+  state=previous.state;memoryAttemptScored=previous.memoryAttemptScored;autoChallengeReady=previous.autoChallengeReady;autoInput=previous.autoInput;
+ }catch(e){fail('Memoria · evidencia independiente',e)}
+
  // Technique.
  try{newTechnique();startTechnique();const beat=60000/techniqueExercise.tempo;let techniqueElapsed=0;techniqueTimes=techniqueExercise.notes.map((_,i)=>{const at=techniqueElapsed;techniqueElapsed+=(techniqueExercise.dur?.[i]||1)*beat;return at});techniqueStep=techniqueExercise.notes.length;checkTechnique();assert(techniqueAwarded,'técnica no aprobó');pass('Técnica/digitación','secuencia + pulso aceptados')}catch(e){fail('Técnica/digitación',e)}
  // Repertoire.
