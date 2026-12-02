@@ -386,7 +386,7 @@ function mergeProgressStates(base,incoming){
  out.earAdvanced={...ea,...eb,correct:Math.max(Number(ea.correct)||0,Number(eb.correct)||0),total:Math.max(Number(ea.total)||0,Number(eb.total)||0),skillMilestones:Math.max(Number(ea.skillMilestones)||0,Number(eb.skillMilestones)||0),seenStimuli:[...new Set([...(ea.seenStimuli||[]),...(eb.seenStimuli||[])])],byType:{}};
  for(const type of new Set([...Object.keys(ea.byType||{}),...Object.keys(eb.byType||{})])){
   const x=ea.byType?.[type]||{},y=eb.byType?.[type]||{};
-  out.earAdvanced.byType[type]={correct:Math.max(Number(x.correct)||0,Number(y.correct)||0),total:Math.max(Number(x.total)||0,Number(y.total)||0)};
+  out.earAdvanced.byType[type]={...x,...y,correct:Math.max(Number(x.correct)||0,Number(y.correct)||0),total:Math.max(Number(x.total)||0,Number(y.total)||0),checkedAt:Math.max(Number(x.checkedAt)||0,Number(y.checkedAt)||0),mastered:!!(x.mastered||y.mastered)};
  }
  return normalizeState(out)
 }
