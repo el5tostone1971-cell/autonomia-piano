@@ -54,14 +54,14 @@
     switch(l.id){
       case 'l1': playSeqTest([48,60,72,84]); break;
       case 'l2': playSeqTest(['C','D','E','F','G','F','E','D','C'].map(x=>midi(x))); checkPattern('l2',patternExpected,'right'); break;
-      case 'l3': rhythmTimes=[0,600,1200,1800,2400,3000,3600,4200]; checkRhythm('l3'); break;
+      case 'l3': rhythmTimes=[0,600,1200,1800,2400,3000,3600,4200]; window._rhythmStart=0;window._rhythmArmed=true;checkRhythm('l3'); break;
       case 'l4': memoryExpectedSeq=['C','D','E','D','C'];hideMemory();playSeqTest(memoryExpectedSeq.map(x=>midi(x)));checkMemory();break;
       case 'l5': earRound=[60,62,64]; window._earContourSolved=false; checkEarContour('up-up'); earInput=['C','D','E']; checkEar(); completeEarAndContinue(); break;
       case 'l6': [['C',[60,64,67]],['G',[55,59,62]],['Am',[57,60,64]],['F',[53,57,60]]].forEach(([_,ns])=>playSeqTest(ns)); checkChords('l6'); break;
       case 'l7': playSeqTest([48,43,45,41]); checkPattern('l7',[48,43,45,41],'left'); break;
       case 'l8': playSeqTest(['C','D','E','G'].map(x=>midi(x,4))); playSeqTest(['C','G','A','F'].map(x=>midi(x,3))); checkSeparate('l8'); break;
       case 'l9': pattern=patternExpected.slice();checkPattern('l9',patternExpected,'memory2');break;
-      case 'l10': playSeqTest(['C','D','E','G','E','D','C'].map(x=>midi(x))); rhythmTimes=[0,600,1200,1800,2400,3000,3600]; checkRhythm2('l10'); break;
+      case 'l10': playSeqTest(['C','D','E','G','E','D','C'].map(x=>midi(x))); rhythmTimes=[0,600,1200,1800,2400,3000,3600]; rhythm2ExpectedStart=0;checkRhythm2('l10'); break;
       case 'l11': { const originalSchedule=scheduleToneEvents;let demoEvents=[];try{scheduleToneEvents=events=>{demoEvents=events};playChordProgressionDemo()}finally{scheduleToneEvents=originalSchedule}assert(demoEvents.filter(e=>e.at===2400).length===4&&demoEvents.filter(e=>e.at===4800).length===4&&demoEvents.filter(e=>e.at===7200).length===4,'la demostración no toca los tres acordes simultáneos Do–Sol–Do');assert(demoEvents.some(e=>e.note===67&&e.at===2400)&&demoEvents.some(e=>e.note===67&&e.at===4800),'la voz común Sol no se mantiene entre Do y Sol');chordSequence=['C','G'];chordHits=new Set(['C','G']);checkChords('l11');break; }
       case 'l12': { const oldPlay=playSeq,oldSet=window.setTimeout,oldClear=window.clearTimeout;let heard=[],delay=0;try{playSeq=(seq,interval,duration)=>{heard=[seq.slice(),interval,duration]};window.setTimeout=(fn,ms)=>{delay=ms;return 987};window.clearTimeout=()=>{};autoChallengeReady=false;autoChallengeReadyAt=0;startAutoChallenge();assert(heard[0]?.length===7&&heard[1]===420&&heard[2]===.34,'la prueba no reproduce la frase completa a un ritmo audible');assert(delay===3800&&!autoChallengeReady,'la ayuda se oculta antes de terminar la escucha');}finally{playSeq=oldPlay;window.setTimeout=oldSet;window.clearTimeout=oldClear}autoChallengeReady=true;autoInput=patternExpected.slice();checkPattern('l12',patternExpected,'autonomy');clearTimeout(autoChallengeTimer);break; }
       case 'l13': { const base=orientationCourseExpected.slice(0,6);base.forEach(note=>registerOrientationCourseNote(note));const transfer=orientationCourseExpected.slice(6);assert(transfer.length===2&&transfer.every(note=>!base.includes(note)),'la orientación no generó dos notas nuevas de transferencia');transfer.forEach(note=>registerOrientationCourseNote(note));break; }
