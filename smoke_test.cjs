@@ -709,7 +709,7 @@ const assert = require('node:assert/strict');
     const adaptiveGuidanceAudit = await page.evaluate(() => {
       const original = clone(state);
       const lesson = { seq: ['C','D','E','F','G'] };
-      state.skills = { orientation:0, rhythm:0, right:0, left:0, chords:0, ear:0, memory:0, autonomy:0 };
+      state.skills = { orientation:0, reading:0, rhythm:0, right:0, left:0, chords:0, ear:0, memory:0, autonomy:0 };
       const guide = autonomyHelpForLesson(lesson);
       Object.keys(state.skills).forEach(key => { state.skills[key] = 40; });
       const reduced = autonomyHelpForLesson(lesson);
@@ -727,7 +727,7 @@ const assert = require('node:assert/strict');
     // La pantalla de una lección general debe usar la pista del Motor 11 y registrar solo la solicitud de ayuda.
     const genericGuidanceUiAudit = await page.evaluate(() => {
       const original = clone(state);
-      state.skills = { orientation:60, rhythm:60, right:60, left:60, chords:60, ear:60, memory:60, autonomy:60 };
+      state.skills = { orientation:60, reading:60, rhythm:60, right:60, left:60, chords:60, ear:60, memory:60, autonomy:60 };
       state.god = {};
       genericLesson({ id:'motor-guidance-test', title:'Prueba adaptativa', desc:'Prueba de ayuda progresiva.', seq:['C','D','E','F','G'] });
       const target = document.getElementById('genericTarget');
