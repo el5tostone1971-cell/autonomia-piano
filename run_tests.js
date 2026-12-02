@@ -111,6 +111,33 @@
   assert(levels.every(level=>level.length===15),'los seis niveles no contienen exactamente 15 lecciones cada uno');
   assert(new Set(LESSONS.map(lesson=>lesson.id)).size===90,'hay identificadores duplicados');
   assert(LESSONS.every(lesson=>lesson.title&&lesson.desc&&lesson.desc.length>=20&&exerciseFunctionName(lesson.kind)&&typeof window[exerciseFunctionName(lesson.kind)]==='function'),'hay lecciones sin explicación o motor asignado');
+
+  // Bloque E · examen integral: recorrer las nueve competencias con los motores reales,
+  // no marcar etapas manualmente. Las lecciones ya están aprobadas, así que el examen
+  // debe registrar evidencia sin volver a otorgar XP.
+  try{
+    const xpBeforeExam=state.xp,originalAward=award;
+    assert(FINAL_EXAM_TASKS.length===9,'el examen final no contiene nueve etapas');
+    try{
+      award=()=>{}; // Evita volver a premiar lecciones ya aprobadas durante el examen.
+      startFinalExam();
+      assert(state.god.finalExam.running&&state.god.finalExam.currentLessonId===FINAL_EXAM_TASKS[0].id,'el examen no inició en la primera competencia');
+      for(const [index,task] of FINAL_EXAM_TASKS.entries()){
+        assert(state.god.finalExam.currentLessonId===task.id,'el examen no avanzó en orden a '+task.id);
+        state.lessons[task.id]=false; // Obliga al motor a demostrar la competencia en esta instancia.
+        await completeCourseLesson(LESSONS.find(lesson=>lesson.id===task.id));
+        assert(!!state.god.finalExam.passed[task.id],'el motor real no registró evidencia de '+task.id);
+        const next=FINAL_EXAM_TASKS[index+1];
+        assert(next?state.god.finalExam.currentLessonId===next.id:(!state.god.finalExam.running&&state.god.finalExam.completed),'el examen no avanzó después de '+task.id);
+      }
+      assert(state.god.finalExam.completed&&!state.god.finalExam.running,'las nueve etapas no cerraron el examen como aprobado');
+      assert(Object.keys(state.god.finalExam.passed).length===9,'el resultado no conserva las nueve evidencias');
+      assert(state.xp===xpBeforeExam,'repetir competencias del examen otorgó XP duplicada');
+      assert(finalExamView().includes('9/9'),'la pantalla final no informa 9/9');
+    }finally{award=originalAward}
+    pass('Bloque E · examen integral 9/9','nueve motores reales ejecutados en orden; evidencia guardada; sin XP duplicada');
+  }catch(e){fail('Bloque E · examen integral 9/9',e)}
+
   pass('90/90 ejercicios del curso','seis niveles de 15; cada lección aprobada con su motor real y metadatos completos');
  }catch(e){fail('90/90 ejercicios del curso',e)}
 
