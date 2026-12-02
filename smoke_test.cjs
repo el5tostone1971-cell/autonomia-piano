@@ -630,7 +630,7 @@ const assert = require('node:assert/strict');
     assert.equal(earEngineAudit.total, 5, 'El oído avanzado contó dos veces una pregunta o perdió intentos');
     assert.equal(earEngineAudit.correct, 4, 'El oído avanzado no registró las respuestas correctas');
     assert.equal(earEngineAudit.duplicateAccepted, false, 'Se pudo acreditar dos veces una misma pregunta');
-    // La competencia de autonomía debe poder crecer con transferencias auditivas nuevas, pero nunca por repetir una lección ya aprobada.
+    // La reproducción de una frase sin ayuda acredita memoria auditiva; autonomía exige aprobar el examen integral.
     const autonomyTransferAudit = await page.evaluate(() => {
       const original = clone(state);
       state.day = 76;
@@ -652,8 +652,8 @@ const assert = require('node:assert/strict');
       saveState();
       return { first, repeated };
     });
-    assert.deepEqual(autonomyTransferAudit.first, { autonomy: 17, memory: 22, completed: true }, 'La transferencia auditiva independiente no acreditó autonomía y memoria');
-    assert.deepEqual(autonomyTransferAudit.repeated, { autonomy: 17, memory: 22 }, 'Repetir una lección ya aprobada infló las competencias');
+    assert.deepEqual(autonomyTransferAudit.first, { autonomy: 12, memory: 22, completed: true }, 'La memoria auditiva no se acreditó de forma independiente');
+    assert.deepEqual(autonomyTransferAudit.repeated, { autonomy: 12, memory: 22 }, 'Repetir una lección ya aprobada infló las competencias');
 
     // La coordinación de dos manos debe adaptar la visibilidad de la guía y acreditar ambas manos, no solo acordes y derecha.
     const twoHandsMotorAudit = await page.evaluate(() => {
