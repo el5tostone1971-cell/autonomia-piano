@@ -2479,7 +2479,7 @@ function checkPhrase(){const p=phrase;if(!p||phraseAwarded)return;if(phraseStep!
 /* OIDO AVANZADO v22 */
 const earAdvancedBank=[
  {id:'ea1',level:1,title:'¿Sube o baja?',type:'direction',desc:'Escuchá dos notas y reconocé la dirección melódica.',xp:20},
- {id:'ea2',level:1,title:'Distancia corta',type:'interval',desc:'Identificá si la segunda nota está más cerca o más lejos.',xp:25},
+ {id:'ea2',level:1,title:'Reconocé el intervalo',type:'interval',desc:'Identificá la distancia musical exacta entre dos notas.',xp:25},
  {id:'ea3',level:2,title:'Eco de 3 notas',type:'memory',desc:'Escuchá una frase y repetila en el teclado.',xp:30},
  {id:'ea4',level:2,title:'Encontrá la tónica',type:'tonic',desc:'Escuchá una frase y buscá su nota de reposo.',xp:30},
  {id:'ea5',level:3,title:'Mayor o menor',type:'quality',desc:'Diferenciá el carácter mayor y menor.',xp:35},
@@ -2519,12 +2519,13 @@ function recordEarAdvancedResult(q,ok){
  ea.byType=ea.byType||{};ea.total=(ea.total||0)+1;
  ea.byType[q.type]=ea.byType[q.type]||{correct:0,total:0};ea.byType[q.type].total++;
  if(ok){ea.correct=(ea.correct||0)+1;ea.byType[q.type].correct++;award(q.xp||20);}
- const milestone=Math.floor(ea.total/5),previous=Number(ea.skillMilestones)||0;
- if(milestone>previous){
-  const accuracy=(ea.correct||0)/ea.total;
-  if(accuracy>=.8)state.skills.ear=Math.min(100,(Number(state.skills.ear)||0)+2);
-  else if(accuracy>=.6)state.skills.ear=Math.min(100,(Number(state.skills.ear)||0)+1);
-  ea.skillMilestones=milestone;
+ // La memoria mide retención y reproducción, no reconocimiento auditivo: nunca acredita oído.
+ if(q.type!=='memory'){
+  const metric=ea.byType[q.type];metric.checkedAt=Number(metric.checkedAt)||0;metric.mastered=!!metric.mastered;
+  if(!metric.mastered&&metric.total-metric.checkedAt>=10){
+   metric.checkedAt=metric.total;
+   if(metric.correct/metric.total>=.8){metric.mastered=true;state.skills.ear=Math.min(100,(Number(state.skills.ear)||0)+5);}
+  }
  }
  saveState();return true;
 }
@@ -2539,8 +2540,8 @@ function earAdvancedCheckKeyboard(){
  else if(r)r.innerHTML='<strong>'+courseLocal('Todavía no.','Ainda não.')+'</strong> '+courseLocal('Volvé a escuchar y compará la frase; elegí una nueva pregunta para otro intento.','Ouça novamente e compare a frase; escolha uma nova pergunta para outra tentativa.');
 }
 function earAdvancedQuestion(q){
- const sets={direction:['Sube','Baja','Igual'],interval:['Más cerca','Más lejos'],quality:['Mayor','Menor'],chord:['Tónica','Dominante','Relativa menor'],progression:['I–V–vi–IV','I–vi–IV–V','vi–IV–I–V']};
- const ptSets={direction:['Sobe','Desce','Igual'],interval:['Mais perto','Mais longe'],quality:['Maior','Menor'],chord:['Tônica','Dominante','Relativa menor'],progression:['I–V–vi–IV','I–vi–IV–V','vi–IV–I–V']};
+ const sets={direction:['Sube','Baja','Igual'],interval:['Segunda menor','Segunda mayor','Tercera menor','Tercera mayor','Cuarta justa','Quinta justa','Octava'],quality:['Mayor','Menor'],chord:['Tónica','Dominante','Relativa menor'],progression:['I–V–vi–IV','I–vi–IV–V','vi–IV–I–V']};
+ const ptSets={direction:['Sobe','Desce','Igual'],interval:['Segunda menor','Segunda maior','Terça menor','Terça maior','Quarta justa','Quinta justa','Oitava'],quality:['Maior','Menor'],chord:['Tônica','Dominante','Relativa menor'],progression:['I–V–vi–IV','I–vi–IV–V','vi–IV–I–V']};
  if(q.type==='memory'||q.type==='tonic'||q.type==='transcribe'){const hints=pianoLanguage==='pt'?{memory:'Repita a frase no teclado.',tonic:'Encontre a nota em que a frase parece repousar.',transcribe:'Encontre a frase nota por nota.'}:{memory:'Repetí la frase en el teclado.',tonic:'Buscá la nota donde la frase parece descansar.',transcribe:'Encontrá la frase nota por nota.'};return `<div class="earAdvHint">${hints[q.type]}</div>`;}
  const choices=pianoLanguage==='pt'?ptSets:sets;return `<div class="choiceGrid">${(choices[q.type]||[]).map(x=>`<button onclick="earAdvancedAnswer('${x.replaceAll('–','-')}')">${x}</button>`).join('')}</div>`;
 }
@@ -2550,7 +2551,10 @@ function earAdvancedPlay(){
  const root=48+Math.floor(Math.random()*13);
  let notes=[],chords=[];
  if(q.type==='direction'){const movement=Math.floor(Math.random()*3),distance=1+Math.floor(Math.random()*5);notes=movement===0?[root,root]:movement===1?[root,root+distance]:[root+distance,root];}
- else if(q.type==='interval'){const d=Math.random()>.5?2:7;notes=[root,root+d]}
+ else if(q.type==='interval'){
+  const intervals=[{semitones:1,es:'Segunda menor',pt:'Segunda menor'},{semitones:2,es:'Segunda mayor',pt:'Segunda maior'},{semitones:3,es:'Tercera menor',pt:'Terça menor'},{semitones:4,es:'Tercera mayor',pt:'Terça maior'},{semitones:5,es:'Cuarta justa',pt:'Quarta justa'},{semitones:7,es:'Quinta justa',pt:'Quinta justa'},{semitones:12,es:'Octava',pt:'Oitava'}];
+  const selected=intervals[Math.floor(Math.random()*intervals.length)];q.expectedAnswer=pianoLanguage==='pt'?selected.pt:selected.es;notes=[root,root+selected.semitones];
+ }
  else if(q.type==='quality')notes=Math.random()>.5?[root,root+4,root+7]:[root,root+3,root+7];
  else if(q.type==='chord'){
   const choices=[{name:'Tónica',notes:[root,root+4,root+7]},{name:'Dominante',notes:[root+7,root+11,root+14]},{name:'Relativa menor',notes:[root+9,root+12,root+16]}];
@@ -2576,8 +2580,8 @@ function earAdvancedPlay(){
 
 function earAdvancedAnswer(ans){
  const q=earAdvancedState.question;if(!q||!earAdvancedState.started)return toast('Primero escuchá el ejercicio.');
- const expectedEs=q.type==='direction'?(q.playNotes[1]===q.playNotes[0]?'Igual':q.playNotes[1]>q.playNotes[0]?'Sube':'Baja'):q.type==='interval'?(Math.abs(q.playNotes[1]-q.playNotes[0])<5?'Más cerca':'Más lejos'):q.type==='quality'?(q.playNotes[1]-q.playNotes[0]===3?'Menor':'Mayor'):q.type==='chord'||q.type==='progression'?q.expectedAnswer:'';
- const expected=pianoLanguage==='pt'?({'Sube':'Sobe','Baja':'Desce','Más cerca':'Mais perto','Más lejos':'Mais longe','Mayor':'Maior','Menor':'Menor','Tónica':'Tônica','Relativa menor':'Relativa menor'}[expectedEs]||expectedEs):expectedEs;
+ const expectedEs=q.type==='direction'?(q.playNotes[1]===q.playNotes[0]?'Igual':q.playNotes[1]>q.playNotes[0]?'Sube':'Baja'):q.type==='interval'?q.expectedAnswer:q.type==='quality'?(q.playNotes[1]-q.playNotes[0]===3?'Menor':'Mayor'):q.type==='chord'||q.type==='progression'?q.expectedAnswer:'';
+ const expected=pianoLanguage==='pt'?({'Sube':'Sobe','Baja':'Desce','Más cerca':'Mais perto','Más lejos':'Mais longe','Segunda menor':'Segunda menor','Segunda mayor':'Segunda maior','Tercera menor':'Terça menor','Tercera mayor':'Terça maior','Cuarta justa':'Quarta justa','Quinta justa':'Quinta justa','Octava':'Oitava','Mayor':'Maior','Menor':'Menor','Tónica':'Tônica','Relativa menor':'Relativa menor'}[expectedEs]||expectedEs):expectedEs;
  const normalizeAnswer=value=>String(value).replace(/[–—−]/g,'-').replace(/\s+/g,'').toLowerCase();const ok=normalizeAnswer(ans)===normalizeAnswer(expected);
  if(!recordEarAdvancedResult(q,ok))return toast(courseLocal('Este sonido ya fue evaluado. Generá una nueva pregunta para medir otro estímulo.','Este som já foi avaliado. Gere uma nova pergunta para medir outro estímulo.'));
  const r=document.getElementById('earAdvResult');
