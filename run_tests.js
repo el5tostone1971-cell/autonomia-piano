@@ -1276,6 +1276,27 @@
   pass('Bloque C · canción MIDI de principio a fin','acorde simultáneo + corrección sin avance falso + secuencia completa + persistencia');
  }catch(e){fail('Bloque C · canción MIDI de principio a fin',e)}
 
+
+ // Bloque C · importación y práctica de canciones deben quedar localizadas al portugués.
+ try{
+  const previous={state,practice:importedSongPractice,language:pianoLanguage};
+  let panel=document.getElementById('godFeaturePanel'),created=false;
+  if(!panel){panel=document.createElement('div');panel.id='godFeaturePanel';document.body.appendChild(panel);created=true}
+  try{
+   state=clone(defaultState);state.god=state.god||{};state.god.library=[{id:'pt-song-ui',title:'Música de teste',source:'midi',data:{tempo:100,meter:{numerator:4,denominator:4},sequence:[{midi:60,startMs:0,durationMs:400,track:0}]}}];
+   importedSongPractice={songId:'pt-song-ui',index:0,correct:0,errors:0,history:[],tempoScale:.75,metronomeEnabled:true,trackFilter:null,handFilter:'both',message:'Escolha uma velocidade e reproduza o tema.'};
+   pianoLanguage='pt';openGodFeature('06');
+   let ui=panel.innerText;
+   assert(ui.includes('Sua música entra no Autonomia Piano')&&ui.includes('Arquivos importados'),'o importador não foi localizado para português');
+   openGodFeature('12');ui=panel.innerText;
+   for(const phrase of ['APRENDER SUA MÚSICA COMPLETA','Faixas da música','Todas as faixas','Ambas as mãos','Mão direita','Mão esquerda','Velocidade da música','Teclado-guia','Minhas músicas'])assert(ui.includes(phrase),'faltou tradução na prática de música: '+phrase);
+  }finally{
+   state=previous.state;importedSongPractice=previous.practice;pianoLanguage=previous.language;
+   if(created)panel.remove();
+  }
+  pass('Bloque C · importador e canções em português','importação MIDI e práctica guiada localizadas em PT-BR');
+ }catch(e){fail('Bloque C · importador e canções em português',e)}
+
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();
