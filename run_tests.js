@@ -339,6 +339,8 @@
  try{state=clone(defaultState);midiTelemetry={eventsOn:[],eventsOff:[],notes:0,pedal:0};for(let i=0;i<5;i++){midiTelemetry.eventsOn.push({note:60+i,velocity:80,time:i*500});midiTelemetry.eventsOff.push({note:60+i,duration:350});}midiTelemetry.notes=5;analyzePerformance();assert(state.god.performance.sessions.length===1,'Performance no guardó sesión');pass('Performance Engine','métricas calculadas y guardadas')}catch(e){fail('Performance Engine',e)}
  // Initial diagnostic.
  try{state=clone(defaultState);state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:80})),};finishEntryDiagnostic();assert(state.god.diagnostic.score===80,'diagnóstico no calculó promedio');assert(state.skills.orientation===80&&state.skills.autonomy===0,'el diagnóstico otorgó autonomía sin una prueba independiente');state.skills.right=67;state.skills.autonomy=42;state.god.skillEvidenceLog=[{category:'previousPractice'}];state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:20})),};finishEntryDiagnostic();assert(state.skills.right===67&&state.skills.autonomy===42,'repetir el diagnóstico borró competencias demostradas previamente');state.day=24;state.lessons={l1:true,l2:true};state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:20}))};finishEntryDiagnostic();assert(state.day===24,'repetir el diagnóstico retrocedió el día del curso');pass('Diagnóstico inicial','sin autonomía inferida, conserva competencias y no retrocede el curso')}catch(e){fail('Diagnóstico inicial',e)}
+ // Diagnosis must keep reading independent from right-hand pattern and must not infer left-hand skill from low-register notes.
+ try{state=clone(defaultState);state.skills.left=47;state.god.skillEvidenceLog=[];const scores={orientation:80,pattern:90,rhythm:80,reading:30,ear:80,chords:80,memory:80,technique:100};state.god.diagnostic={running:true,results:ENTRY_TASKS.map(t=>({id:t.id,score:scores[t.id]}))};finishEntryDiagnostic();assert(state.skills.right===90,'la lectura se mezcló con la secuencia de mano derecha');assert(state.skills.reading===30,'no se registró lectura como competencia independiente');assert(state.skills.left===47,'el registro grave se atribuyó a la mano izquierda');assert(state.god.diagnostic.skills.left===47,'el perfil informó una medición de mano izquierda inexistente');pass('Diagnóstico · competencias independientes','lectura separada; mano izquierda no inferida desde el registro grave')}catch(e){fail('Diagnóstico · competencias independientes',e)}
  // Ear basic.
  try{state=clone(defaultState);show('ear');earRound=[60,62,64];window._earContourSolved=false;checkEarContour('up-down');assert(window._earContourSolved!==true,'contorno incorrecto aceptado');checkEarContour('up-up');earInput=['C','D','E'];checkEar();assert(window._earSolved===true,'oído no marcó solución');completeEarAndContinue();assert(state.lessons.l5,'oído no completó');pass('Oído básico','respuesta y continuación funcionan')}catch(e){fail('Oído básico',e)}
  // Accompaniment chord feedback.
@@ -447,7 +449,7 @@
  // Motor 11: verify all eight skill channels using their actual evidence categories.
  try{
   state=clone(defaultState);state.skills=Object.fromEntries(MOTOR11_SKILLS.map(skill=>[skill,0]));
-  const evidenceBySkill={orientation:'reading',rhythm:'rhythmReading',right:'phrases',left:'courseTwoHands',chords:'accompaniment',ear:'courseAuto',memory:'courseAuto',autonomy:'courseAuto'};
+  const evidenceBySkill={orientation:'orientationCourse',reading:'reading',rhythm:'rhythmReading',right:'phrases',left:'courseTwoHands',chords:'accompaniment',ear:'courseAuto',memory:'courseAuto',autonomy:'courseAuto'};
   for(const skill of MOTOR11_SKILLS){
    const category=evidenceBySkill[skill];
    assert(typeof category==='string','falta fuente de evidencia para '+skill);
@@ -460,8 +462,8 @@
   assert(autonomyFloorScore()===34&&autonomyMode()==='guide','una competencia débil no mantuvo la guía completa');
   state.skills.left=35;assert(autonomyMode()==='reduced','no redujo la ayuda al alcanzar 35%');
   state.skills.left=55;assert(autonomyMode()==='memory','no activó memoria al alcanzar 55%');
-  state.skills=Object.fromEntries(MOTOR11_SKILLS.map(skill=>[skill,75]));assert(autonomyFloorScore()===75&&autonomyMode()==='autonomous','no activó autonomía cuando las ocho competencias alcanzaron 75%');
-  pass('Motor 11 · cobertura de ocho competencias','cada competencia tiene evidencia en el curso; la más débil gobierna la retirada de ayudas');
+  state.skills=Object.fromEntries(MOTOR11_SKILLS.map(skill=>[skill,75]));assert(autonomyFloorScore()===75&&autonomyMode()==='autonomous','no activó autonomía cuando las nueve competencias alcanzaron 75%');
+  pass('Motor 11 · cobertura de ocho competencias','las nueve competencias tienen fuente de evidencia; la más débil gobierna la retirada de ayudas');
  }catch(e){fail('Motor 11 · cobertura de ocho competencias',e)}
 
  // Final autonomy exam: nine practical stages must be demonstrated again and persist as one attempt.
