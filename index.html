@@ -2592,6 +2592,34 @@ function earAdvancedPlay(){
  else playSeq(notes,420,.32);
 }
 
+function earAdvancedExplanation(q,expected){
+ const pt=pianoLanguage==='pt';
+ if(q.type==='chord'){
+  const explanations=pt?{
+   'Tónica':'A tônica é o acorde de repouso: compartilha a sensação de estabilidade do acorde de referência.',
+   'Dominante':'A dominante cria tensão e pede resolução; compare a sensação de impulso com o repouso da tônica.',
+   'Relativa menor':'A relativa menor soa mais introspectiva, mas compartilha notas com a tonalidade maior.'
+  }:{
+   'Tónica':'La tónica es el acorde de reposo: comparte la sensación de estabilidad del acorde de referencia.',
+   'Dominante':'La dominante crea tensión y pide resolución; compará esa sensación de impulso con el reposo de la tónica.',
+   'Relativa menor':'La relativa menor tiene un carácter más introspectivo, pero comparte notas con la tonalidad mayor.'
+  };
+  return explanations[expected]||'';
+ }
+ if(q.type==='progression'){
+  const explanations=pt?{
+   'I-V-vi-IV':'I (tônica) estabelece o centro; V (dominante) cria tensão; vi (relativa menor) muda a cor; IV (subdominante) prepara o retorno.',
+   'I-vi-IV-V':'Começa no repouso (I), passa pela relativa menor (vi), abre com IV e termina na tensão da dominante (V).',
+   'vi-IV-I-V':'Começa na relativa menor (vi), passa por IV, chega ao repouso em I e termina com a tensão de V.'
+  }:{
+   'I-V-vi-IV':'I (tónica) establece el centro; V (dominante) crea tensión; vi (relativa menor) cambia el color; IV (subdominante) prepara el regreso.',
+   'I-vi-IV-V':'Empieza en reposo (I), pasa por la relativa menor (vi), se abre con IV y termina en la tensión de la dominante (V).',
+   'vi-IV-I-V':'Empieza en la relativa menor (vi), pasa por IV, llega al reposo en I y termina con la tensión de V.'
+  };
+  return explanations[expected]||'';
+ }
+ return '';
+}
 function earAdvancedAnswer(ans){
  const q=earAdvancedState.question;if(!q||!earAdvancedState.started)return toast('Primero escuchá el ejercicio.');
  const expectedEs=q.type==='direction'?(q.playNotes[1]===q.playNotes[0]?'Igual':q.playNotes[1]>q.playNotes[0]?'Sube':'Baja'):q.type==='interval'?q.expectedAnswer:q.type==='quality'?(q.playNotes[1]-q.playNotes[0]===3?'Menor':'Mayor'):q.type==='chord'||q.type==='progression'?q.expectedAnswer:'';
@@ -2599,8 +2627,9 @@ function earAdvancedAnswer(ans){
  const normalizeAnswer=value=>String(value).replace(/[–—−]/g,'-').replace(/\s+/g,'').toLowerCase();const ok=normalizeAnswer(ans)===normalizeAnswer(expected);
  if(!recordEarAdvancedResult(q,ok))return toast(courseLocal('Este sonido ya fue evaluado. Generá una nueva pregunta para medir otro estímulo.','Este som já foi avaliado. Gere uma nova pergunta para medir outro estímulo.'));
  const r=document.getElementById('earAdvResult');
- if(ok){toast(courseLocal('¡Muy bien!','Muito bem!'));if(r)r.innerHTML='<strong>'+courseLocal('Correcto.','Correto.')+'</strong> '+courseLocal('Reconociste la relación musical.','Você reconheceu a relação musical.');}
- else if(r)r.innerHTML='<strong>'+courseLocal('Todavía no.','Ainda não.')+'</strong> '+courseLocal('Escuchá otra vez y compará; elegí una nueva pregunta para otro intento.','Ouça novamente e compare; escolha uma nova pergunta para outra tentativa.');
+ const explanation=earAdvancedExplanation(q,expectedEs);
+ if(ok){toast(courseLocal('¡Muy bien!','Muito bem!'));if(r)r.innerHTML='<strong>'+courseLocal('Correcto.','Correto.')+'</strong> '+courseLocal('Reconociste la relación musical.','Você reconheceu a relação musical.')+(explanation?' <p>'+explanation+'</p>':'');}
+ else if(r)r.innerHTML='<strong>'+courseLocal('Todavía no.','Ainda não.')+'</strong> '+courseLocal('La respuesta correcta es: ','A resposta correta é: ')+expectedEs+'. '+(explanation?'<p>'+explanation+'</p>':courseLocal('Escuchá otra vez y compará.','Ouça novamente e compare.'));
 }
 
 
