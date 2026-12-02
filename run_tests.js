@@ -385,6 +385,33 @@
     assert(tq.playNotes.every(n=>scaleClasses.has((n-48)%12)),'La melodía contiene notas fuera de la escala mayor');
     assert(tq.playNotes.every((n,i)=>i===0||n!==tq.playNotes[i-1]),'La frase contiene repeticiones accidentales');
    }
+   // Acordes y progresiones: verificar los tres objetivos, la referencia tonal y la respuesta ES/PT.
+   for(const pick of [0,0.4,0.8]){
+    state=clone(defaultState);state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+    let randomCalls=0,events=[];Math.random=()=>randomCalls++===0?0:pick;scheduleToneEvents=e=>{events=e};
+    earAdvancedState={piece:0,question:{type:'chord',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+    earAdvancedPlay();const cq=earAdvancedState.question;
+    assert(cq.playChords.length===2&&cq.playChords[0].join(',')==='48,52,55','El ejercicio de acorde no presenta primero la tónica de referencia');
+    assert(events.length===6&&events.filter(e=>e.at===0).length===3&&events.filter(e=>e.at===900).length===3,'El acorde objetivo no se escucha separado de la referencia');
+    earAdvancedAnswer(cq.expectedAnswer);
+    assert(state.earAdvanced.byType.chord.correct===1,'No acepta la función armónica correcta: '+cq.expectedAnswer);
+   }
+   for(const pick of [0,0.4,0.8]){
+    state=clone(defaultState);state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+    let randomCalls=0,events=[];Math.random=()=>randomCalls++===0?0:pick;scheduleToneEvents=e=>{events=e};
+    earAdvancedState={piece:0,question:{type:'progression',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+    earAdvancedPlay();const pq=earAdvancedState.question;
+    assert(pq.playChords.length===5,'La progresión no contiene referencia + cuatro acordes');
+    assert(pq.playChords.slice(1).length===4&&pq.playNotes.length===4,'La progresión no presenta cuatro grados');
+    assert(events.length===15&&[0,900,1520,2140,2760].every(at=>events.filter(e=>e.at===at).length===3),'Los cuatro acordes no se reproducen como bloques temporales distinguibles');
+    earAdvancedAnswer(pq.expectedAnswer);
+    assert(state.earAdvanced.byType.progression.correct===1,'No acepta la progresión correcta: '+pq.expectedAnswer);
+   }
+   pianoLanguage='pt';const ptChordChoices=earAdvancedQuestion({type:'chord'}),ptProgressionChoices=earAdvancedQuestion({type:'progression'});
+   assert(ptChordChoices.includes('Tônica')&&ptChordChoices.includes('Dominante')&&ptChordChoices.includes('Relativa menor'),'Faltan funciones armónicas en portugués');
+   assert(ptProgressionChoices.includes('I–V–vi–IV')&&ptProgressionChoices.includes('I–vi–IV–V')&&ptProgressionChoices.includes('vi–IV–I–V'),'Faltan progresiones en portugués');
+   pianoLanguage='es';
+   pass('Acordes y progresiones','tres funciones armónicas + tres secuencias, referencia tonal, escucha por bloques y respuestas ES/PT');
    pass('Transcripción melódica progresiva','3–6 notas, escala mayor coherente y saltos crecientes según el avance del curso');
    pass('Bloque B · oído avanzado','intervalos ES/PT + evidencia independiente + tónica contextual sin revelar la respuesta en la melodía');
   }finally{state=previous.state;earAdvancedState=previous.earAdvancedState;pianoLanguage=previous.pianoLanguage;Math.random=previous.random;playSeq=previous.playSeq;scheduleToneEvents=previous.scheduleToneEvents;}
