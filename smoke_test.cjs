@@ -765,9 +765,9 @@ const assert = require('node:assert/strict');
 
     const autonomyPanelAudit = await page.evaluate(() => {
       const html = godAutonomy();
-      return { eightSkills: ['Lectura y orientación','Ritmo','Mano derecha','Mano izquierda','Acordes','Oído musical','Memoria','Autonomía'].every(x => html.includes(x)), weakest: html.includes('Competencia más débil'), mode: html.includes('Modo actual') };
+      return { nineSkills: ['Orientación del teclado','Lectura musical','Ritmo','Mano derecha','Mano izquierda','Acordes','Oído musical','Memoria','Autonomía'].every(x => html.includes(x)), weakest: html.includes('Competencia más débil'), mode: html.includes('Modo actual') };
     });
-    assert.deepEqual(autonomyPanelAudit, { eightSkills: true, weakest: true, mode: true }, 'El panel del Motor 11 no muestra sus ocho competencias y el criterio de ayuda');
+    assert.deepEqual(autonomyPanelAudit, { nineSkills: true, weakest: true, mode: true }, 'El panel del Motor 11 no muestra sus nueve competencias y el criterio de ayuda');
 
     // Las nuevas pantallas de memoria y autonomía deben mostrar portugués cuando se selecciona ese idioma.
     const motorPortugueseAudit = await page.evaluate(() => {
