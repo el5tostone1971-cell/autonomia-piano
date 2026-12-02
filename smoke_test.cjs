@@ -829,10 +829,12 @@ const assert = require('node:assert/strict');
       rhythmReadingPattern = p;
       renderRhythmReading();
       rhythmReadingTimes = rhythmPatternAttacks(p).map(beat => beat * 600);
+      rhythmReadingDurations = rhythmPatternAttackDurations(p).map(duration => duration * 600);
       const before = state.skills.rhythm;
       checkRhythmReading();
       const firstPass = { message: document.getElementById('rhythmReadingMsg')?.textContent || '', score: state.skills.rhythm, delta: state.skills.rhythm - before, mastered: state.god.rhythmAssessment?.mastered?.slice() || [] };
       rhythmReadingTimes = rhythmPatternAttacks(p).map(beat => beat * 600 + 1000); // Mismo intervalo entre notas, pero entrada un compás tarde.
+      rhythmReadingDurations = rhythmPatternAttackDurations(p).map(duration => duration * 600);
       checkRhythmReading();
       const lateEntryMessage = document.getElementById('rhythmReadingMsg')?.textContent || '';
       rhythmReadingTimes = [0, 600, 1200, 1800, 2400]; // Cinco ataques: incluye un ataque indebido durante el silencio.
