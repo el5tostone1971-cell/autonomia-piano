@@ -26,8 +26,9 @@ const assert = require('node:assert/strict');
       await beginnerPage.getByRole('button', { name: /Empezar primera lección/i }).click();
       await beginnerPage.waitForSelector('#doCount');
       assert.equal(await beginnerPage.locator('#doCount').innerText(), '0', 'La primera lección no comenzó limpia');
-      for (const midi of [48, 60, 72, 84]) {
+      for (const [index, midi] of [48, 60, 72, 84].entries()) {
         await beginnerPage.locator('.keys .key[data-midi="' + midi + '"]').click();
+        await beginnerPage.waitForFunction(count => state.day >= 2 || Number(document.getElementById('doCount')?.textContent || 0) >= count, index + 1, { timeout: 3000 });
       }
       await beginnerPage.waitForFunction(() => state.lessons?.l1 === true && state.day === 2, null, { timeout: 10000 });
       assert.match(await beginnerPage.locator('#main').innerText(), /Completaste Día 1: Encontrá todos los Do/i, 'No mostró el cierre pedagógico de la primera lección');
