@@ -2679,7 +2679,7 @@ function recordFinalExamLesson(id){
  e.passed[id]={at:new Date().toISOString(),result:state.lessonResults?.[id]||null};
  const next=FINAL_EXAM_TASKS.find(t=>!e.passed[t.id]);
  if(next)e.currentLessonId=next.id;
- else{e.running=false;e.completed=true;e.currentLessonId=null;e.completedAt=new Date().toISOString()}
+ else{e.running=false;e.completed=true;e.currentLessonId=null;e.completedAt=new Date().toISOString();awardUniqueSkillEvidence('finalExam','attempt-'+(Number(e.attempts)||1),{autonomy:15})}
  e.updatedAt=new Date().toISOString();saveState();show('finalExam');return true;
 }
 
@@ -3090,7 +3090,7 @@ function checkCourseAuto(){
  if(!ok){if(m)m.textContent=courseLocal('La reproducción todavía no coincide. Volvé a escuchar, detectá la diferencia y probá otra vez.','A reprodução ainda não corresponde. Ouça novamente, identifique a diferença e tente outra vez.');return}
  courseAutoArmed=false;
  // Una reproducción exacta sin nombres ni partitura visibles acredita transferencia auditiva. La misma frase no vuelve a sumar aunque aparezca en otra lección.
- if(!state.lessons[courseAutoLessonData.id])awardUniqueSkillEvidence('courseAuto',courseAutoExpected.join('-'),{memory:2,ear:2,autonomy:5});
+ if(!state.lessons[courseAutoLessonData.id])awardUniqueSkillEvidence('courseAuto',courseAutoExpected.join('-'),{memory:2});
  complete(courseAutoLessonData.id);
 }
 
