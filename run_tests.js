@@ -449,7 +449,7 @@
  // Motor 11: verify all eight skill channels using their actual evidence categories.
  try{
   state=clone(defaultState);state.skills=Object.fromEntries(MOTOR11_SKILLS.map(skill=>[skill,0]));
-  const evidenceBySkill={orientation:'orientationCourse',reading:'reading',rhythm:'rhythmReading',right:'phrases',left:'courseTwoHands',chords:'accompaniment',ear:'courseAuto',memory:'courseAuto',autonomy:'courseAuto'};
+  const evidenceBySkill={orientation:'orientationCourse',reading:'reading',rhythm:'rhythmReading',right:'phrases',left:'courseTwoHands',chords:'accompaniment',ear:'earAdvanced',memory:'courseAuto',autonomy:'finalExam'};
   for(const skill of MOTOR11_SKILLS){
    const category=evidenceBySkill[skill];
    assert(typeof category==='string','falta fuente de evidencia para '+skill);
@@ -491,6 +491,8 @@
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
   }
   assert(state.god.finalExam.completed&&!state.god.finalExam.running,'el examen no cerró como aprobado');
+  assert(state.skills.autonomy===15,'el examen integral aprobado no acreditó autonomía independiente');
+  assert(state.god.skillEvidenceLog.some(item=>item.category==='finalExam'&&item.skills.autonomy===15),'la autonomía no quedó respaldada por evidencia del examen final');
   assert(Object.keys(state.god.finalExam.passed).length===9,'el resultado final no contiene las nueve etapas');
   assert(state.xp===123,'repetir las lecciones del examen otorgó XP duplicada');
   assert(finalExamView().includes('9/9'),'la pantalla final no muestra el resultado completo');
@@ -505,7 +507,7 @@
   assert(!completedExamPt.includes('Examen final de autonomía'),'a tela em português manteve o título em espanhol');
   state.day=examDayBeforeLocaleAudit;
   pianoLanguage=finalExamPreviousLanguage;
-  pass('Examen final de autonomía','nueve competencias demostradas, avance secuencial, resultado persistente y sin XP duplicada');
+  pass('Examen final de autonomía','nueve competencias demostradas, autonomía acreditada solo al aprobar las nueve etapas, avance secuencial y sin XP duplicada');
  }catch(e){pianoLanguage=finalExamPreviousLanguage;fail('Examen final de autonomía',e)}
  // Repertoire resume: all three stages recover their own index and the played notes.
  try{
