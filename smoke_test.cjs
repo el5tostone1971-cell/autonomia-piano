@@ -1233,6 +1233,11 @@ const assert = require('node:assert/strict');
     }));
     assert.equal(importDebug.local, true, 'La importación eliminó el progreso local. Diagnóstico: ' + JSON.stringify(importDebug));
     assert.equal(importDebug.file, true, 'La importación no incorporó el progreso del archivo. Diagnóstico: ' + JSON.stringify(importDebug));
+    const preImportSafety = await page.evaluate(() => {
+      try { return JSON.parse(localStorage.getItem('autonomia-piano-pre-import-safety') || 'null'); } catch (e) { return null; }
+    });
+    assert.ok(preImportSafety?.state?.lessons?.['__smoke_local_backup__'], 'No se creó una copia previa verificable antes de importar');
+    assert.equal(!!preImportSafety?.state?.lessons?.['__smoke_file_backup__'], false, 'La copia previa se creó después de mezclar el archivo');
     assert.ok(importDebug.day >= 2, 'La importación redujo el día de progreso. Diagnóstico: ' + JSON.stringify(importDebug));
     assert.ok(importDebug.xp >= 10, 'La importación redujo la experiencia acumulada. Diagnóstico: ' + JSON.stringify(importDebug));
     assert.match(importDebug.toast, /(?:Perfil importado|Respaldo importado y combinado)/i, 'La aplicación no confirmó la importación. Diagnóstico: ' + JSON.stringify(importDebug));
@@ -1243,11 +1248,93 @@ const assert = require('node:assert/strict');
       file: state.lessons?.['__smoke_file_backup__'] === true
     }));
     assert.deepEqual(importedBackupAfterReload, { local: true, file: true }, 'La importación de archivo no combinó ambos progresos o no persistió tras recargar');
+    // Un archivo dañado no puede modificar ni reemplazar el progreso activo.
+    const beforeInvalidImport = await page.evaluate(() => ({day:state.day,xp:state.xp,lessons:{...state.lessons}}));
+    await backupInput.setInputFiles({name:'respaldo-danado.json',mimeType:'application/json',buffer:Buffer.from('{ esto no es JSON')});
+    await page.waitForFunction(() => /No se pudo importar|no se pudo importar/i.test(document.getElementById('toast')?.textContent||''), null, {timeout:5000});
+    const afterInvalidImport = await page.evaluate(() => ({day:state.day,xp:state.xp,lessons:{...state.lessons}}));
+    assert.deepEqual(afterInvalidImport,beforeInvalidImport,'Un archivo JSON inválido modificó el progreso actual');
     await page.evaluate(() => {
       delete state.lessons['__smoke_local_backup__'];
       delete state.lessons['__smoke_file_backup__'];
       saveState();
     });
+
+    // Compatibilidad de layout en teléfonos pequeños, teléfonos grandes, tablet y escritorio.
+    for (const width of [320,360,375,390,414,430,768,1024,1280,1440]) {
+      await page.setViewportSize({width,height:width<500?844:900});
+      for (const view of ['home','practice','keyboard','repertoire','settings']) {
+        await page.evaluate(v => show(v),view);
+        const layout = await page.evaluate(() => ({
+          viewport:document.documentElement.clientWidth,
+          document:document.documentElement.scrollWidth,
+          main:document.querySelector('.main')?.getBoundingClientRect().width||0
+        }));
+        assert.ok(layout.document<=layout.viewport+1,'Desborde horizontal en '+width+'px / '+view+': '+JSON.stringify(layout));
+        assert.ok(layout.main>0,'Contenido principal invisible en '+width+'px / '+view);
+      }
+    }
+
+    // Recuperación de conflicto: el perfil principal y la copia secundaria se fusionan sin perder hitos.
+    const mergeContext = await browser.newContext({viewport:{width:1280,height:900}});
+    try {
+      await mergeContext.addInitScript(() => {
+        localStorage.setItem('autonomia-piano-v6.1',JSON.stringify({day:2,xp:20,lessons:{l1:true},skills:{orientation:20}}));
+        localStorage.setItem('autonomia-piano-progress-backup',JSON.stringify({day:4,xp:80,lessons:{l2:true},skills:{reading:30}}));
+        localStorage.setItem('autonomia-piano-v5','{respaldo antiguo dañado');
+      });
+      const mergePage=await mergeContext.newPage();
+      await mergePage.goto(process.env.APP_URL||'http://127.0.0.1:10000/',{waitUntil:'domcontentloaded'});
+      await mergePage.waitForFunction(() => typeof window.selectLibraryPiece==='function',null,{timeout:20000});
+      const mergedOnBoot=await mergePage.evaluate(() => ({day:state.day,xp:state.xp,l1:!!state.lessons.l1,l2:!!state.lessons.l2,orientation:state.skills.orientation,reading:state.skills.reading}));
+      assert.ok(mergedOnBoot.day>=4&&mergedOnBoot.xp>=80,'El arranque no eligió el progreso más avanzado: '+JSON.stringify(mergedOnBoot));
+      assert.equal(mergedOnBoot.l1,true,'La recuperación descartó la lección del perfil principal');
+      assert.equal(mergedOnBoot.l2,true,'La recuperación descartó la lección de la copia secundaria');
+      assert.equal(mergedOnBoot.orientation,20,'La recuperación perdió una competencia del perfil principal');
+      assert.equal(mergedOnBoot.reading,30,'La recuperación perdió una competencia de la copia secundaria');
+      const normalized=await mergePage.evaluate(() => JSON.parse(localStorage.getItem('autonomia-piano-v6.1')||'null'));
+      assert.ok(normalized?.lessons?.l1&&normalized?.lessons?.l2,'El estado fusionado no se consolidó en el almacenamiento principal');
+    } finally { await mergeContext.close(); }
+
+    // Escrituras consecutivas y fallo total de localStorage: IndexedDB debe conservar el último estado.
+    const fallbackContext=await browser.newContext({viewport:{width:1280,height:900}});
+    try {
+      await fallbackContext.addInitScript(() => {
+        const original=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){
+          if(key==='autonomia-piano-v6.1'||key==='autonomia-piano-progress-backup')throw new DOMException('Simulated quota exceeded','QuotaExceededError');
+          return original.call(this,key,value);
+        };
+      });
+      const fallbackPage=await fallbackContext.newPage();
+      const fallbackErrors=[];
+      fallbackPage.on('pageerror',error=>fallbackErrors.push(error.message));
+      await fallbackPage.goto(process.env.APP_URL||'http://127.0.0.1:10000/',{waitUntil:'domcontentloaded'});
+      await fallbackPage.waitForFunction(() => typeof window.selectLibraryPiece==='function',null,{timeout:20000});
+      const saveResults=await fallbackPage.evaluate(async () => {
+        const outcomes=[];
+        for(let i=1;i<=3;i++){
+          state.day=4+i;state.xp=i*100;
+          state.god=state.god||{};state.god.blockDWriteSequence=i;
+          outcomes.push(saveState());
+        }
+        await window._progressBackupPromise;
+        const db=await openProgressDB();
+        const record=await new Promise((resolve,reject)=>{
+          const tx=db.transaction('progress','readonly'),request=tx.objectStore('progress').get('current');
+          request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);
+        });
+        db.close();
+        return {outcomes,record:record?.snapshot?JSON.parse(record.snapshot):null};
+      });
+      assert.deepEqual(saveResults.outcomes,[false,false,false],'El test de cuota no bloqueó las dos copias locales como estaba previsto');
+      assert.equal(saveResults.record?.god?.blockDWriteSequence,3,'Las escrituras rápidas terminaron guardando un estado viejo en IndexedDB');
+      assert.equal(saveResults.record?.xp,300,'IndexedDB no guardó el último valor de XP');
+      await fallbackPage.reload({waitUntil:'domcontentloaded'});
+      await fallbackPage.waitForFunction(() => typeof window.selectLibraryPiece==='function'&&state.god?.blockDWriteSequence===3,null,{timeout:20000});
+      assert.equal(await fallbackPage.evaluate(() => state.xp),300,'La aplicación no recuperó el último estado desde IndexedDB con localStorage indisponible');
+      assert.deepEqual(fallbackErrors,[],'El fallo de localStorage produjo errores JavaScript: '+fallbackErrors.join(' | '));
+    } finally { await fallbackContext.close(); }
 
     assert.deepEqual(pageErrors, [], 'La aplicación produjo errores JavaScript: ' + pageErrors.join(' | '));
 
