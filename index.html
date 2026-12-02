@@ -2532,7 +2532,7 @@ function recordEarAdvancedResult(q,ok){
 
 function earAdvancedCheckKeyboard(){
  const q=earAdvancedState.question;if(!q||!earAdvancedState.started)return toast(courseLocal('Primero escuchá el ejercicio.','Primeiro ouça o exercício.'));
- const expected=q.type==='tonic'?[q.playNotes[0]]:q.playNotes.slice(),got=earAdvancedState.answer.slice();
+ const expected=q.type==='tonic'?[q.tonicRoot]:q.playNotes.slice(),got=earAdvancedState.answer.slice();
  const ok=got.length===expected.length&&got.every((n,i)=>n===expected[i]);
  if(!recordEarAdvancedResult(q,ok))return toast('Esta pregunta ya fue evaluada. Elegí una nueva para seguir midiendo tu oído.');
  const r=document.getElementById('earAdvResult');
@@ -2542,7 +2542,7 @@ function earAdvancedCheckKeyboard(){
 function earAdvancedQuestion(q){
  const sets={direction:['Sube','Baja','Igual'],interval:['Segunda menor','Segunda mayor','Tercera menor','Tercera mayor','Cuarta justa','Quinta justa','Octava'],quality:['Mayor','Menor'],chord:['Tónica','Dominante','Relativa menor'],progression:['I–V–vi–IV','I–vi–IV–V','vi–IV–I–V']};
  const ptSets={direction:['Sobe','Desce','Igual'],interval:['Segunda menor','Segunda maior','Terça menor','Terça maior','Quarta justa','Quinta justa','Oitava'],quality:['Maior','Menor'],chord:['Tônica','Dominante','Relativa menor'],progression:['I–V–vi–IV','I–vi–IV–V','vi–IV–I–V']};
- if(q.type==='memory'||q.type==='tonic'||q.type==='transcribe'){const hints=pianoLanguage==='pt'?{memory:'Repita a frase no teclado.',tonic:'Encontre a nota em que a frase parece repousar.',transcribe:'Encontre a frase nota por nota.'}:{memory:'Repetí la frase en el teclado.',tonic:'Buscá la nota donde la frase parece descansar.',transcribe:'Encontrá la frase nota por nota.'};return `<div class="earAdvHint">${hints[q.type]}</div>`;}
+ if(q.type==='memory'||q.type==='tonic'||q.type==='transcribe'){const hints=pianoLanguage==='pt'?{memory:'Repita a frase no teclado.',tonic:'Ouça o acorde de referência e a melodia. Depois encontre no teclado a nota que funciona como centro e transmite repouso.',transcribe:'Encontre a frase nota por nota.'}:{memory:'Repetí la frase en el teclado.',tonic:'Escuchá el acorde de referencia y la melodía. Después buscá en el teclado la nota que funciona como centro y da sensación de reposo.',transcribe:'Encontrá la frase nota por nota.'};return `<div class="earAdvHint">${hints[q.type]}</div>`;}
  const choices=pianoLanguage==='pt'?ptSets:sets;return `<div class="choiceGrid">${(choices[q.type]||[]).map(x=>`<button onclick="earAdvancedAnswer('${x.replaceAll('–','-')}')">${x}</button>`).join('')}</div>`;
 }
 function earAdvancedPlay(){
@@ -2569,12 +2569,13 @@ function earAdvancedPlay(){
   chords=[[root,root+4,root+7],...choice.degrees.map(d=>{const minor=d===9;const r=root+d;return minor?[r,r+3,r+7]:[r,r+4,r+7]})];
   notes=choice.degrees.map(d=>root+d);
  }else if(q.type==='memory')notes=Array.from({length:4},()=>root+Math.floor(Math.random()*8));
- else if(q.type==='tonic')notes=[root,root+4,root+7,root+4,root];
+ else if(q.type==='tonic'){q.tonicRoot=root;notes=[root+4,root+7,root+2,root+5,root+2,root+7];chords=[[root,root+4,root+7]];}
  else if(q.type==='transcribe')notes=Array.from({length:5},()=>root+Math.floor(Math.random()*8));
  else notes=[root,root+2,root+4,root+2];
  q.playNotes=notes;q.playChords=chords;
  if(q.type==='chord')scheduleToneEvents(chords.flatMap((chord,i)=>chord.map(note=>({note,at:i===0?0:900,duration:.55}))));
  else if(q.type==='progression')scheduleToneEvents(chords.flatMap((chord,i)=>chord.map(note=>({note,at:i===0?0:900+(i-1)*620,duration:.52}))));
+ else if(q.type==='tonic'){const context=chords[0].map(note=>({note,at:0,duration:.85}));const melody=notes.map((note,i)=>({note,at:1100+i*420,duration:.3}));scheduleToneEvents([...context,...melody]);}
  else playSeq(notes,420,.32);
 }
 
