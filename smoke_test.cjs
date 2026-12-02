@@ -29,7 +29,6 @@ const assert = require('node:assert/strict');
       for (const midi of [48, 60, 72, 84]) {
         await beginnerPage.locator('.keys .key[data-midi="' + midi + '"]').click();
       }
-      console.log('DEBUG: first lesson immediately after key presses', JSON.stringify(await beginnerPage.evaluate(() => ({doCount:document.getElementById('doCount')?.textContent,found:doFound?.size,day:state.day,lesson:state.lessons?.l1,last:document.getElementById('lastNote')?.textContent,main:document.getElementById('main')?.innerText?.slice(0,500)}))));
       await beginnerPage.waitForFunction(() => state.lessons?.l1 === true && state.day === 2, null, { timeout: 10000 });
       assert.match(await beginnerPage.locator('#main').innerText(), /Completaste Día 1: Encontrá todos los Do/i, 'No mostró el cierre pedagógico de la primera lección');
       assert.match(await beginnerPage.locator('#main').innerText(), /DÍA 2|Día 2/i, 'No ofreció la continuación al segundo día');
@@ -601,7 +600,7 @@ const assert = require('node:assert/strict');
       const weakRhythm = autonomyMode();
       Object.keys(state.skills).forEach(key => { state.skills[key] = 80; });
       const balanced = autonomyMode();
-      state.skills = { orientation:100, rhythm:100, right:100, left:100, chords:100, memory:100, autonomy:100, extra:100 };
+      state.skills = { orientation:100, reading:100, rhythm:100, right:100, left:100, chords:100, memory:100, autonomy:100, extra:100 };
       const missingSkill = { score: autonomyScore(), floor: autonomyFloorScore() };
       state.skills = original;
       return { weakAutonomy, weakRhythm, balanced, missingSkill };
@@ -609,7 +608,7 @@ const assert = require('node:assert/strict');
     assert.equal(autonomyGateAudit.weakAutonomy, 'guide', 'El promedio permitió retirar ayudas con autonomía sin demostrar');
     assert.equal(autonomyGateAudit.weakRhythm, 'reduced', 'Una competencia rítmica débil no limitó la ayuda');
     assert.equal(autonomyGateAudit.balanced, 'autonomous', 'El modo autónomo no se habilitó con todas las competencias altas');
-    assert.deepEqual(autonomyGateAudit.missingSkill, { score: 88, floor: 0 }, 'El cálculo no mantuvo las ocho competencias fijas');
+    assert.deepEqual(autonomyGateAudit.missingSkill, { score: 89, floor: 0 }, 'El cálculo no mantuvo las nueve competencias fijas e ignoró claves ajenas');
 
     // El oído avanzado solo suma competencia tras una muestra de cinco respuestas y no permite duplicar una misma pregunta.
     const earEngineAudit = await page.evaluate(() => {
