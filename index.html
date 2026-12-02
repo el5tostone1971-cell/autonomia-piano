@@ -2485,7 +2485,7 @@ const earAdvancedBank=[
  {id:'ea5',level:3,title:'Mayor o menor',type:'quality',desc:'Diferenciá el carácter mayor y menor.',xp:35},
  {id:'ea6',level:3,title:'Reconocé el acorde',type:'chord',desc:'Escuchá primero la tónica de referencia y después el acorde objetivo. Identificá su función.',xp:35},
  {id:'ea7',level:4,title:'Progresión I–V–vi–IV',type:'progression',desc:'Escuchá la tónica de referencia y después reconocé la progresión pop de cuatro acordes.',xp:45},
- {id:'ea8',level:4,title:'Sacá la melodía',type:'transcribe',desc:'Escuchá una frase y encontrá sus notas.',xp:50}
+ {id:'ea8',level:4,title:'Sacá la melodía',type:'transcribe',desc:'Escuchá una frase tonal y encontrá sus notas en orden. La dificultad crece con tu avance.',xp:50}
 ];
 let earAdvancedState={piece:0,question:null,answer:[],score:0,rounds:0,started:false};
 function earAdvanced(){
@@ -2570,7 +2570,20 @@ function earAdvancedPlay(){
   notes=choice.degrees.map(d=>root+d);
  }else if(q.type==='memory')notes=Array.from({length:4},()=>root+Math.floor(Math.random()*8));
  else if(q.type==='tonic'){q.tonicRoot=root;notes=[root+4,root+7,root+2,root+5,root+2,root+7];chords=[[root,root+4,root+7]];}
- else if(q.type==='transcribe')notes=Array.from({length:5},()=>root+Math.floor(Math.random()*8));
+ else if(q.type==='transcribe'){
+  // La dificultad acompaña el avance del curso: de grados conjuntos a saltos más amplios.
+  const difficulty=Math.max(1,Math.min(4,1+Math.floor(((state.day||1)-1)/23)));
+  const patterns={
+   1:[[0,1,2],[2,1,0]],
+   2:[[0,1,3,2],[2,1,0,2]],
+   3:[[0,2,1,4,3],[3,2,4,1,0]],
+   4:[[0,3,1,5,2,4],[4,2,5,1,3,0]]
+  };
+  const degrees=patterns[difficulty][Math.floor(Math.random()*patterns[difficulty].length)];
+  const majorScale=[0,2,4,5,7,9,11,12];
+  q.transcriptionDifficulty=difficulty;
+  notes=degrees.map(degree=>root+majorScale[degree]);
+ }
  else notes=[root,root+2,root+4,root+2];
  q.playNotes=notes;q.playChords=chords;
  if(q.type==='chord')scheduleToneEvents(chords.flatMap((chord,i)=>chord.map(note=>({note,at:i===0?0:900,duration:.55}))));
