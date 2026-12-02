@@ -341,6 +341,29 @@
  try{state=clone(defaultState);state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:80})),};finishEntryDiagnostic();assert(state.god.diagnostic.score===80,'diagnóstico no calculó promedio');assert(state.skills.orientation===80&&state.skills.autonomy===0,'el diagnóstico otorgó autonomía sin una prueba independiente');state.skills.right=67;state.skills.autonomy=42;state.god.skillEvidenceLog=[{category:'previousPractice'}];state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:20})),};finishEntryDiagnostic();assert(state.skills.right===67&&state.skills.autonomy===42,'repetir el diagnóstico borró competencias demostradas previamente');state.day=24;state.lessons={l1:true,l2:true};state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:20}))};finishEntryDiagnostic();assert(state.day===24,'repetir el diagnóstico retrocedió el día del curso');pass('Diagnóstico inicial','sin autonomía inferida, conserva competencias y no retrocede el curso')}catch(e){fail('Diagnóstico inicial',e)}
  // Diagnosis must keep reading independent from right-hand pattern and must not infer left-hand skill from low-register notes.
  try{state=clone(defaultState);state.skills.left=47;state.god.skillEvidenceLog=[];const scores={orientation:80,pattern:90,rhythm:80,reading:30,ear:80,chords:80,memory:80,technique:100};state.god.diagnostic={running:true,results:ENTRY_TASKS.map(t=>({id:t.id,score:scores[t.id]}))};finishEntryDiagnostic();assert(state.skills.right===90,'la lectura se mezcló con la secuencia de mano derecha');assert(state.skills.reading===30,'no se registró lectura como competencia independiente');assert(state.skills.left===47,'el registro grave se atribuyó a la mano izquierda');assert(state.god.diagnostic.skills.left===47,'el perfil informó una medición de mano izquierda inexistente');pass('Diagnóstico · competencias independientes','lectura separada; mano izquierda no inferida desde el registro grave')}catch(e){fail('Diagnóstico · competencias independientes',e)}
+ // Bloque B · oído avanzado: intervalos identificables y evidencia separada por competencia.
+ try{
+  const previous={state,earAdvancedState,pianoLanguage,random:Math.random,playSeq};
+  try{
+   state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+   earAdvancedState={piece:0,question:{type:'interval'},answer:[],score:0,rounds:0,started:false};
+   const esChoices=earAdvancedQuestion({type:'interval'});
+   assert(['Segunda menor','Segunda mayor','Tercera menor','Tercera mayor','Cuarta justa','Quinta justa','Octava'].every(x=>esChoices.includes(x)),'No ofrece clases de intervalo reconocibles');
+   pianoLanguage='pt';const ptChoices=earAdvancedQuestion({type:'interval'});
+   assert(['Segunda menor','Segunda maior','Terça menor','Terça maior','Quarta justa','Quinta justa','Oitava'].every(x=>ptChoices.includes(x)),'Faltan nombres de intervalos en portugués');
+   pianoLanguage='es';Math.random=()=>0;playSeq=()=>{};earAdvancedState.question={type:'interval',_answered:false};earAdvancedPlay();
+   assert(earAdvancedState.question.playNotes[1]-earAdvancedState.question.playNotes[0]===1&&earAdvancedState.question.expectedAnswer==='Segunda menor','El estímulo no coincide con la segunda menor');
+   earAdvancedState.question._answered=false;earAdvancedAnswer('Segunda menor');
+   assert(state.earAdvanced.byType.interval.correct===1,'No reconoció la respuesta del intervalo');
+   state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+   for(let i=0;i<10;i++)recordEarAdvancedResult({type:'interval',playNotes:[48+i,49+i],_answered:false,xp:0},i<8);
+   assert(state.skills.ear===5&&state.earAdvanced.byType.interval.mastered===true,'No acreditó oído con 8/10 evidencias independientes');
+   for(let i=0;i<10;i++)recordEarAdvancedResult({type:'memory',playNotes:[70+i,71+i],_answered:false,xp:0},true);
+   assert(state.skills.ear===5&&!state.earAdvanced.byType.memory?.mastered,'La memoria acreditó indebidamente oído');
+   pass('Bloque B · oído avanzado','7 intervalos identificables ES/PT; 8/10 pruebas independientes acreditan oído; memoria queda excluida');
+  }finally{state=previous.state;earAdvancedState=previous.earAdvancedState;pianoLanguage=previous.pianoLanguage;Math.random=previous.random;playSeq=previous.playSeq;}
+ }catch(e){fail('Bloque B · oído avanzado',e)}
+ 
  // Ear basic.
  try{state=clone(defaultState);show('ear');earRound=[60,62,64];window._earContourSolved=false;checkEarContour('up-down');assert(window._earContourSolved!==true,'contorno incorrecto aceptado');checkEarContour('up-up');earInput=['C','D','E'];checkEar();assert(window._earSolved===true,'oído no marcó solución');completeEarAndContinue();assert(state.lessons.l5,'oído no completó');pass('Oído básico','respuesta y continuación funcionan')}catch(e){fail('Oído básico',e)}
  // Accompaniment chord feedback.
