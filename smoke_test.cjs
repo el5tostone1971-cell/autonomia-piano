@@ -33,8 +33,19 @@ const assert = require('node:assert/strict');
       assert.match(await beginnerPage.locator('#main').innerText(), /Completaste Día 1: Encontrá todos los Do/i, 'No mostró el cierre pedagógico de la primera lección');
       assert.match(await beginnerPage.locator('#main').innerText(), /DÍA 2|Día 2/i, 'No ofreció la continuación al segundo día');
       await beginnerPage.reload({ waitUntil: 'domcontentloaded' });
-      await beginnerPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function' && state.lessons?.l1 === true, null, { timeout: 30000 });
-      const beginnerProgress = await beginnerPage.evaluate(() => ({ day: state.day, completed: !!state.lessons.l1, xp: state.xp }));
+      await beginnerPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function', null, { timeout: 30000 });
+      const beginnerProgress = await beginnerPage.evaluate(() => {
+        let stored = null, backup = null;
+        try { stored = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+        try { backup = JSON.parse(localStorage.getItem('autonomia-piano-progress-backup') || 'null'); } catch (e) {}
+        return {
+          day: state.day, completed: !!state.lessons?.l1, xp: state.xp,
+          localStorageCompleted: !!stored?.lessons?.l1, localStorageDay: stored?.day ?? null,
+          backupCompleted: !!backup?.lessons?.l1, backupDay: backup?.day ?? null,
+          key: KEY, bootError: document.getElementById('bootError')?.textContent || ''
+        };
+      });
+      console.log('DEBUG: beginner progress after reload', JSON.stringify(beginnerProgress));
       assert.equal(beginnerProgress.day, 2, 'El curso no reanudó en el día siguiente tras recargar');
       assert.equal(beginnerProgress.completed, true, 'La primera lección se perdió tras recargar');
       assert.ok(beginnerProgress.xp >= 20, 'La primera lección no acreditó la experiencia esperada');
