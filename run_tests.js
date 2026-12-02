@@ -407,6 +407,10 @@
     earAdvancedAnswer(pq.expectedAnswer);
     assert(state.earAdvanced.byType.progression.correct===1,'No acepta la progresión correcta: '+pq.expectedAnswer);
    }
+   const chordExplanations=['Tónica','Dominante','Relativa menor'].map(x=>earAdvancedExplanation({type:'chord'},x));
+   assert(chordExplanations.every(x=>x.length>35),'La corrección de acordes no explica la función armónica');
+   const progressionExplanations=['I-V-vi-IV','I-vi-IV-V','vi-IV-I-V'].map(x=>earAdvancedExplanation({type:'progression'},x));
+   assert(progressionExplanations.every(x=>x.length>55),'La corrección de progresiones no explica el recorrido armónico');
    pianoLanguage='pt';const ptChordChoices=earAdvancedQuestion({type:'chord'}),ptProgressionChoices=earAdvancedQuestion({type:'progression'});
    assert(ptChordChoices.includes('Tônica')&&ptChordChoices.includes('Dominante')&&ptChordChoices.includes('Relativa menor'),'Faltan funciones armónicas en portugués');
    assert(ptProgressionChoices.includes('I–V–vi–IV')&&ptProgressionChoices.includes('I–vi–IV–V')&&ptProgressionChoices.includes('vi–IV–I–V'),'Faltan progresiones en portugués');
