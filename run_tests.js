@@ -371,6 +371,20 @@
    assert(tonicEvents.filter(e=>e.at===0).length===3&&tonicEvents.some(e=>e.note===tonicQ.tonicRoot&&e.at===0),'Falta el acorde contextual de tónica');
    earAdvancedState.started=true;earAdvancedState.answer=[tonicQ.tonicRoot];earAdvancedCheckKeyboard();
    assert(state.earAdvanced.byType.tonic.correct===1,'No aceptó la tónica real como respuesta');
+   // La transcripción progresa de frases cortas por grados conjuntos a frases más largas con saltos.
+   const scaleClasses=new Set([0,2,4,5,7,9,11]);
+   const lengths={1:3,2:4,3:5,4:6};
+   for(const day of [1,24,47,70]){
+    state=clone(defaultState);state.day=day;Math.random=()=>0;playSeq=()=>{};
+    earAdvancedState={piece:0,question:{type:'transcribe',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+    earAdvancedPlay();const tq=earAdvancedState.question;
+    const expectedDifficulty=Math.max(1,Math.min(4,1+Math.floor((day-1)/23)));
+    assert(tq.transcriptionDifficulty===expectedDifficulty,'La dificultad no acompaña el avance del curso en día '+day);
+    assert(tq.playNotes.length===lengths[expectedDifficulty],'Longitud incorrecta para dificultad '+expectedDifficulty);
+    assert(tq.playNotes.every(n=>scaleClasses.has((n-48)%12)),'La melodía contiene notas fuera de la escala mayor');
+    assert(tq.playNotes.every((n,i)=>i===0||n!==tq.playNotes[i-1]),'La frase contiene repeticiones accidentales');
+   }
+   pass('Transcripción melódica progresiva','3–6 notas, escala mayor coherente y saltos crecientes según el avance del curso');
    pass('Bloque B · oído avanzado','intervalos ES/PT + evidencia independiente + tónica contextual sin revelar la respuesta en la melodía');
   }finally{state=previous.state;earAdvancedState=previous.earAdvancedState;pianoLanguage=previous.pianoLanguage;Math.random=previous.random;playSeq=previous.playSeq;scheduleToneEvents=previous.scheduleToneEvents;}
  }catch(e){fail('Bloque B · oído avanzado',e)}
