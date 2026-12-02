@@ -371,6 +371,7 @@
    assert(tonicEvents.filter(e=>e.at===0).length===3&&tonicEvents.some(e=>e.note===tonicQ.tonicRoot&&e.at===0),'Falta el acorde contextual de tónica');
    earAdvancedState.started=true;earAdvancedState.answer=[tonicQ.tonicRoot];earAdvancedCheckKeyboard();
    assert(state.earAdvanced.byType.tonic.correct===1,'No aceptó la tónica real como respuesta');
+   assert(earAdvancedBank.find(x=>x.type==='transcribe')?.level===1,'La transcripción no está disponible desde el inicio para progresar gradualmente');
    // La transcripción progresa de frases cortas por grados conjuntos a frases más largas con saltos.
    const scaleClasses=new Set([0,2,4,5,7,9,11]);
    const lengths={1:3,2:4,3:5,4:6};
