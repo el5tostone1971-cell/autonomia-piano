@@ -29,6 +29,7 @@ const assert = require('node:assert/strict');
       for (const midi of [48, 60, 72, 84]) {
         await beginnerPage.locator('.keys .key[data-midi="' + midi + '"]').click();
       }
+      console.log('DEBUG: first lesson immediately after key presses', JSON.stringify(await beginnerPage.evaluate(() => ({doCount:document.getElementById('doCount')?.textContent,found:doFound?.size,day:state.day,lesson:state.lessons?.l1,last:document.getElementById('lastNote')?.textContent,main:document.getElementById('main')?.innerText?.slice(0,500)}))));
       await beginnerPage.waitForFunction(() => state.lessons?.l1 === true && state.day === 2, null, { timeout: 10000 });
       assert.match(await beginnerPage.locator('#main').innerText(), /Completaste Día 1: Encontrá todos los Do/i, 'No mostró el cierre pedagógico de la primera lección');
       assert.match(await beginnerPage.locator('#main').innerText(), /DÍA 2|Día 2/i, 'No ofreció la continuación al segundo día');
