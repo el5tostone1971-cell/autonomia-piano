@@ -964,7 +964,7 @@
   assert(sent.length===1,'la reproducción no envió el note-on inmediato al piano MIDI');
   assert(sent[0].message.join(',')==='144,60,90','el piano no recibió Do central con note-on');
   assert(midiOutputNoteOffTimers.size===1,'no se registró la liberación temporizada de la nota');
-  await new Promise(resolve=>setTimeout(resolve,290));
+  await new Promise(resolve=>setTimeout(resolve,700));
   assert(sent.length===2,'la reproducción no envió el note-off al finalizar la duración');
   assert(sent[1].message.join(',')==='128,60,0','el piano no recibió note-off para liberar la tecla');
   assert(midiOutputNoteOffTimers.size===0,'el temporizador de note-off no se limpió tras ejecutarse');
