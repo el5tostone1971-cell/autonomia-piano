@@ -1324,6 +1324,28 @@
   pass('Bloque C · importador e canções em português','importação MIDI e práctica guiada localizadas em PT-BR');
  }catch(e){fail('Bloque C · importador e canções em português',e)}
 
+
+ // Bloque F · recorrido de principiante: explicación previa, equivalencia de notas,
+ // modelo audible, digitación inicial e instrucciones de pulso coherentes.
+ try{
+  const previousLanguage=pianoLanguage;
+  try{
+   pianoLanguage='es';
+   findLesson();
+   let ui=document.body.innerText;
+   assert(ui.includes('Do está justo a la izquierda')&&ui.includes('Do4 = C4'),'la primera lección no explica la ubicación del Do ni su equivalencia internacional');
+   assert(ui.includes('Escuchar cuatro Do'),'la primera lección no ofrece un modelo sonoro');
+   patternLesson();
+   ui=document.body.innerText;
+   assert(ui.includes('C=Do')&&ui.includes('D=Re')&&ui.includes('G=Sol'),'la segunda lección no traduce las letras a nombres de notas');
+   assert(ui.includes('dedos 1–2–3–4–5')&&ui.includes('Escuchar el modelo'),'la segunda lección no enseña digitación ni ofrece modelo audible');
+   rhythmLesson();
+   ui=document.body.innerText;
+   assert(ui.includes('ocho pulsos de preparación')&&ui.includes('ocho pulsos siguientes'),'la tercera lección no explica claramente la cuenta y los ocho ataques');
+   assert(ui.includes('0 / 8 ataques'),'la tercera lección no informa el total de ataques');
+  }finally{pianoLanguage=previousLanguage}
+  pass('Bloque F · iniciación real desde cero','ubicación del Do + nomenclatura C/Do + digitación + modelo sonoro + pulso coherente');
+ }catch(e){fail('Bloque F · iniciación real desde cero',e)}
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();
