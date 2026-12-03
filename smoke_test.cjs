@@ -524,6 +524,20 @@ const assert = require('node:assert/strict');
       return {guideMode,guideHidden,guideHasDetails:/Izquierda:|Esquerda:/i.test(guideText)&&/Derecha:|Direita:/i.test(guideText),reducedMode,reducedMarks,memoryMode,memoryMarks,autonomousMode,autonomousHidden};
     });
     assert.deepEqual(progressiveHelpAudit,{guideMode:'guide',guideHidden:false,guideHasDetails:true,reducedMode:'reduced',reducedMarks:3,memoryMode:'memory',memoryMarks:8,autonomousMode:'autonomous',autonomousHidden:true},'La guía de coordinación no reduce las pistas gradualmente según la competencia más débil');
+    const courseCriteriaAudit = await page.evaluate(() => {
+      const original=clone(state),oldDay=state.day,oldLang=pianoLanguage,oldLesson=courseTwoHandsLessonData,oldHelp=courseTwoHandsAssistance,oldPhrase=twoHandsPhrase,oldCurrent=currentLessonId;
+      state.day=90;
+      pianoLanguage='es';openLesson('l61');
+      const es=document.getElementById('main')?.innerText||'';
+      pianoLanguage='pt';openLesson('l61');
+      const pt=document.getElementById('main')?.innerText||'';
+      const esCriteriaValid=/Criterio de aprobación/i.test(es)&&/120 ms/i.test(es)&&/duración independiente/i.test(es)&&/MIDI/i.test(es);
+      const ptCriteriaValid=/Critério de aprovação/i.test(pt)&&/120 ms/i.test(pt)&&/duração independente/i.test(pt)&&/MIDI/i.test(pt);
+      state=original;state.day=oldDay;pianoLanguage=oldLang;courseTwoHandsLessonData=oldLesson;courseTwoHandsAssistance=oldHelp;twoHandsPhrase=oldPhrase;currentLessonId=oldCurrent;saveState();
+      return {esCriteriaValid,ptCriteriaValid};
+    });
+    assert.deepEqual(courseCriteriaAudit,{esCriteriaValid:true,ptCriteriaValid:true},'Las lecciones de dos manos no declaran su criterio real de aprobación en ES/PT');
+
 
     assert.deepEqual(lessonAudit.results.filter(x => x.spanishLeak), [], 'Hay instrucciones en español al recorrer lecciones en portugués: ' + JSON.stringify(lessonAudit.results.filter(x => x.spanishLeak)));
     assert.deepEqual(lessonAudit.results.filter(x => !x.guideValid || x.guideSpanishLeak), [], 'Hay guías pedagógicas ausentes o incompletas en portugués: ' + JSON.stringify(lessonAudit.results.filter(x => !x.guideValid || x.guideSpanishLeak)));
