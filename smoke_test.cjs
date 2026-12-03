@@ -505,7 +505,7 @@ const assert = require('node:assert/strict');
 
     // La retirada de ayudas en coordinación debe cambiar realmente el contenido visible.
     const progressiveHelpAudit = await page.evaluate(() => {
-      const original=clone(state),oldDay=state.day;
+      const original=clone(state),oldDay=state.day,oldCourseLesson=courseTwoHandsLessonData,oldCourseHelp=courseTwoHandsAssistance,oldPhrase=twoHandsPhrase;
       state.day=90;
       const setFloor=value=>{state.skills=Object.fromEntries(MOTOR11_SKILLS.map(key=>[key,value]));};
       setFloor(10);openLesson('l61');
@@ -520,7 +520,7 @@ const assert = require('node:assert/strict');
       setFloor(80);openLesson('l61');
       const autonomous=document.getElementById('courseTwoHandsGuide');
       const autonomousMode=autonomous?.dataset.supportMode,autonomousHidden=autonomous?.classList.contains('hidden');
-      state=original;state.day=oldDay;saveState();
+      state=original;state.day=oldDay;courseTwoHandsLessonData=oldCourseLesson;courseTwoHandsAssistance=oldCourseHelp;twoHandsPhrase=oldPhrase;saveState();
       return {guideMode,guideHidden,guideHasDetails:/Izquierda:|Esquerda:/i.test(guideText)&&/Derecha:|Direita:/i.test(guideText),reducedMode,reducedMarks,memoryMode,memoryMarks,autonomousMode,autonomousHidden};
     });
     assert.deepEqual(progressiveHelpAudit,{guideMode:'guide',guideHidden:false,guideHasDetails:true,reducedMode:'reduced',reducedMarks:3,memoryMode:'memory',memoryMarks:8,autonomousMode:'autonomous',autonomousHidden:true},'La guía de coordinación no reduce las pistas gradualmente según la competencia más débil');
