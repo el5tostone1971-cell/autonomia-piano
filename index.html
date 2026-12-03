@@ -4534,6 +4534,7 @@ applyPianoLanguage();
 // Recuperar el respaldo independiente una sola vez, fusionándolo con el progreso local.
 window._progressRestoreComplete=false;
 window._progressRestorePromise=restoreProgressIndexedDB().then(async result=>{
+ window._progressRestoreComplete=true;
  if(result&&result.restored){
   const snapshot=JSON.stringify(state);
   try{localStorage.setItem(KEY,snapshot);localStorage.setItem('autonomia-piano-progress-backup',snapshot)}catch(e){}
