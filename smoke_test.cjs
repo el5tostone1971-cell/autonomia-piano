@@ -475,6 +475,34 @@ const assert = require('node:assert/strict');
     assert.deepEqual(beginnerSkillsAudit.mapped,[true,true,true],'Faltan motores específicos para los días 13–15');
     assert.deepEqual({orientationRendered:beginnerSkillsAudit.orientationRendered,orientationPassed:beginnerSkillsAudit.orientationPassed,pulseRendered:beginnerSkillsAudit.pulseRendered,pulsePassed:beginnerSkillsAudit.pulsePassed,echoRendered:beginnerSkillsAudit.echoRendered,echoPassed:beginnerSkillsAudit.echoPassed},{orientationRendered:true,orientationPassed:true,pulseRendered:true,pulseStructureValid:true,pulseRejectsSeven:true,pulsePassed:true,echoRendered:true,echoPassed:true},'Una de las actividades de orientación, pulso u oído no se renderiza o no evalúa su habilidad');
 
+    // Las lecciones 61–75 deben usar el motor real de simultaneidad, pulso y duración MIDI.
+    const courseTwoHandsAudit = await page.evaluate(() => {
+      const original=clone(state),oldDay=state.day;
+      state.day=90;state.skills=Object.fromEntries(MOTOR11_SKILLS.map(key=>[key,10]));
+      openLesson('l61');
+      const rendered=twoHandsPhrase?.id==='course-l61'&&!!document.getElementById('twoHandsCount');
+      const requiresMIDI=/120 ms/.test(document.getElementById('main')?.innerText||'')&&/note-on\/note-off|press|solt/i.test(document.getElementById('main')?.innerText||'');
+      startTwoHands();
+      const p=twoHandsPhrase,beatMs=60000/(p.tempo||72);
+      p.events.forEach((event,i)=>{
+        const previous=i>0?p.events[i-1]:null,leftNeeded=!previous||previous.left.join(',')!==event.left.join(',');
+        const targets=(leftNeeded?event.left:[]).concat(event.right);
+        const at=1000+i*beatMs;
+        targets.forEach(note=>registerTwoHandsNote(note,at,'midi'));
+        targets.forEach(note=>{
+          const hand=leftNeeded&&event.left.includes(note)?'left':'right';
+          registerTwoHandsMidiOff(note,twoHandsExpectedHoldMs(p,hand,i));
+        });
+      });
+      const timingSamples=twoHandsTimes.length===p.events.length;
+      const leftSamples=twoHandsDurationSamples.left.length,rightSamples=twoHandsDurationSamples.right.length;
+      checkTwoHands();
+      const completed=!!state.lessons.l61;
+      state=original;state.day=oldDay;saveState();
+      return {rendered,requiresMIDI,timingSamples,leftSamples,rightSamples,completed};
+    });
+    assert.deepEqual(courseTwoHandsAudit,{rendered:true,requiresMIDI:true,timingSamples:true,leftSamples:3,rightSamples:6,completed:true},'La lección de dos manos no utiliza o no acredita el motor de simultaneidad y duración');
+
     // La retirada de ayudas en coordinación debe cambiar realmente el contenido visible.
     const progressiveHelpAudit = await page.evaluate(() => {
       const original=clone(state),oldDay=state.day;
