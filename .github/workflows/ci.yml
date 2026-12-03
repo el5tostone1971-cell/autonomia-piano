@@ -21,6 +21,6 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Check browser runner syntax
-        run: node --check ci_browser_test.js
+        run: node --check ci_browser_test.js && node --check run_tests.js && node --check smoke_test.cjs
       - name: Run exhaustive browser suite
         run: node ci_browser_test.js
