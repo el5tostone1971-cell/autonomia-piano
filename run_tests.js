@@ -1133,11 +1133,13 @@
    const es=document.getElementById('main')?.innerText||'';
    assert(twoHandsPhrase?.id==='course-l61','La lección diaria no se conectó al motor medido de dos manos');
    assert(/120 ms/.test(es),'La pantalla española no explica la ventana de simultaneidad');
-   assert(/duración independiente/i.test(es)&&/MIDI/i.test(es),'La pantalla española no explica la medición de duración mediante MIDI');\n   assert(/Criterio de aprobación/i.test(es)&&/120 ms/i.test(es),'La guía española no declara el criterio real de aprobación de dos manos');
+   assert(/duración independiente/i.test(es)&&/MIDI/i.test(es),'La pantalla española no explica la medición de duración mediante MIDI');
+   assert(/Criterio de aprobación/i.test(es)&&/120 ms/i.test(es),'La guía española no declara el criterio real de aprobación de dos manos');
    pianoLanguage='pt';const lessonPT=LESSONS.find(x=>x.id==='l61');courseTwoHandsLesson(lessonPT);insertCourseTeachingGuide(lessonPT);
    const pt=document.getElementById('main')?.innerText||'';
    assert(/120 ms/.test(pt),'A tela em português não explica a janela de simultaneidade');
-   assert(/duração independente/i.test(pt)&&/MIDI/i.test(pt),'A tela em português não explica a medição de duração por MIDI');\n   assert(/Critério de aprovação/i.test(pt)&&/120 ms/i.test(pt),'A guia em português não declara o critério real de aprovação de duas mãos');
+   assert(/duração independente/i.test(pt)&&/MIDI/i.test(pt),'A tela em português não explica a medição de duração por MIDI');
+   assert(/Critério de aprovação/i.test(pt)&&/120 ms/i.test(pt),'A guia em português não declara o critério real de aprovação de duas mãos');
   }finally{
    pianoLanguage=oldLang;state.day=oldDay;courseTwoHandsLessonData=oldData;courseTwoHandsAssistance=oldAssistance;twoHandsPhrase=oldPhrase;twoHandsStep=oldStep;twoHandsWindow=oldWindow;twoHandsStarted=oldStarted;twoHandsTimes=oldTimes;twoHandsDurationSamples=oldDurations;twoHandsActiveMidiNotes=oldActive;twoHandsAwarded=oldAwarded;clearTimeout(twoHandsWindowTimer);
   }
