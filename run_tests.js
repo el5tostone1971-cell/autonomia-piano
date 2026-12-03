@@ -937,6 +937,25 @@
   pass('Repertorio original · biblioteca validada',repertoireLibrary.length+' piezas con notas y duraciones alineadas, tempo válido y extensión compatible con el teclado de 61 teclas');
  }catch(e){fail('Repertorio original · biblioteca validada',e)}
 
+ // Repertorio final: canción completa de 32 notas con armonía sostenida y autonomía sin pistas.
+ try{
+  const piece=repertoireLibrary.find(x=>x.id==='rp19');
+  assert(piece&&piece.title.includes('Rock de la Falésia')&&piece.notes.length===32&&piece.dur.length===32,'la pieza final no contiene 32 notas y duraciones alineadas');
+  assert(piece.dur.reduce((sum,d)=>sum+d,0)===33,'la duración total de la pieza final no coincide con sus 33 pulsos');
+  const bars=Array.from({length:8},(_,bar)=>backingTrackChord(piece,bar).join(','));
+  assert(bars.join('|')==='48,52,58|48,52,58|53,57,63|55,59,65|48,52,58|48,52,58|53,57,63|55,59,65','la armonía de los ocho compases no sigue la progresión blues definida');
+  let beat=0;
+  const events=piece.notes.map((note,i)=>{const chord=backingTrackChord(piece,Math.floor(beat/4)),left=piece.level<=1?[chord[0]]:piece.level===2?[chord[0],chord[2]]:piece.level===3?chord.slice():[...chord,chord[0]+12],duration=Number(piece.dur[i])||1,event={left,right:[note],beat,duration};beat+=duration;return event});
+  const phrase={id:'repertoire-rp19',title:piece.title,label:piece.title,tempo:piece.tempo,events},model=twoHandsModelEvents(phrase),left=model.filter(x=>x.hand==='left'),right=model.filter(x=>x.hand==='right');
+  assert(events.length===32&&events.every(x=>x.left.length===4&&x.right.length===1),'la versión autónoma no combina cuatro notas de armonía y una melodía por evento');
+  assert(right.length===32&&left.length===24&&model.length===56,'el modelo no programa las 32 notas melódicas y los seis acordes de cuatro notas');
+  assert(left.every(x=>x.duration>1.8)&&right.every(x=>x.duration>0.7),'el modelo no diferencia la duración de la armonía sostenida y la melodía');
+  const oldPhrase=twoHandsPhrase,oldMode=repertoireAutonomyMode,oldStep=twoHandsStep,oldStarted=twoHandsStarted,oldAwarded=twoHandsAwarded;
+  try{twoHandsPhrase=phrase;repertoireAutonomyMode=true;twoHandsStep=0;twoHandsStarted=true;twoHandsAwarded=false;const view=twoHandsView();assert(view.includes('Conectar MIDI')&&!view.includes('two-hands-score'),'la etapa final muestra las notas objetivo en vez de retirarlas');}
+  finally{twoHandsPhrase=oldPhrase;repertoireAutonomyMode=oldMode;twoHandsStep=oldStep;twoHandsStarted=oldStarted;twoHandsAwarded=oldAwarded}
+  pass('Repertorio final · canción completa sin pistas','Rock de la Falésia · 32 notas · 8 compases · armonía izquierda sostenida · melodía derecha · duraciones independientes');
+ }catch(e){fail('Repertorio final · canción completa sin pistas',e)}
+ 
  // Point 3: when an external MIDI output is selected, playback sends an immediate note-on and a timed note-off.
  try{
   const previousOutput=midiOutput,sent=[];
