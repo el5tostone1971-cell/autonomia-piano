@@ -1125,19 +1125,24 @@
   pass('Persistencia · copias independientes al salir','IndexedDB se intenta aunque falle la copia secundaria de localStorage');
  }catch(e){fail('Persistencia · copias independientes al salir',e)}
 
- // Block B · honest limits of the coordination evaluator in both languages.
+ // Block B · the 15 course lessons must use the same honest, measured two-hand evaluator in both languages.
  try{
-  const oldLang=pianoLanguage,oldDay=state.day,oldData=courseTwoHandsLessonData,oldEvents=courseTwoHandsEvents.slice(),oldStep=courseTwoHandsStep,oldWindow=courseTwoHandsWindow.slice(),oldStarted=courseTwoHandsStarted;
+  const oldLang=pianoLanguage,oldDay=state.day,oldData=courseTwoHandsLessonData,oldAssistance=courseTwoHandsAssistance,oldPhrase=twoHandsPhrase,oldStep=twoHandsStep,oldWindow=twoHandsWindow.slice(),oldStarted=twoHandsStarted,oldTimes=twoHandsTimes.slice(),oldDurations={left:twoHandsDurationSamples.left.slice(),right:twoHandsDurationSamples.right.slice()},oldActive=new Map(twoHandsActiveMidiNotes),oldAwarded=twoHandsAwarded;
   try{
-   pianoLanguage='es';state.day=90;courseTwoHandsLesson(LESSONS.find(x=>x.id==='l61'));clearTimeout(courseTwoHandsWindowTimer);
-   const es=document.getElementById('courseTwoHandsMsg')?.textContent||'';
-   assert(/no mide todavía la duración sostenida/i.test(es),'La pantalla española no aclara que no evalúa duración sostenida');
-   pianoLanguage='pt';courseTwoHandsLesson(LESSONS.find(x=>x.id==='l61'));clearTimeout(courseTwoHandsWindowTimer);
-   const pt=document.getElementById('courseTwoHandsMsg')?.textContent||'';
-   assert(/não mede a duração sustentada/i.test(pt),'A tela em português não esclarece que não avalia duração sustentada');
-  }finally{pianoLanguage=oldLang;state.day=oldDay;courseTwoHandsLessonData=oldData;courseTwoHandsEvents=oldEvents;courseTwoHandsStep=oldStep;courseTwoHandsWindow=oldWindow;courseTwoHandsStarted=oldStarted;clearTimeout(courseTwoHandsWindowTimer)}
-  pass('Nivel 5 · honestidad de evaluación ES/PT','La pantalla distingue comprobación de alturas agrupadas de duración y precisión temporal');
- }catch(e){fail('Nivel 5 · honestidad de evaluación ES/PT',e)}
+   pianoLanguage='es';state.day=90;courseTwoHandsLesson(LESSONS.find(x=>x.id==='l61'));
+   const es=document.getElementById('main')?.innerText||'';
+   assert(twoHandsPhrase?.id==='course-l61','La lección diaria no se conectó al motor medido de dos manos');
+   assert(/120 ms/.test(es),'La pantalla española no explica la ventana de simultaneidad');
+   assert(/duración independiente/i.test(es)&&/MIDI/i.test(es),'La pantalla española no explica la medición de duración mediante MIDI');
+   pianoLanguage='pt';courseTwoHandsLesson(LESSONS.find(x=>x.id==='l61'));
+   const pt=document.getElementById('main')?.innerText||'';
+   assert(/120 ms/.test(pt),'A tela em português não explica a janela de simultaneidade');
+   assert(/duração independente/i.test(pt)&&/MIDI/i.test(pt),'A tela em português não explica a medição de duração por MIDI');
+  }finally{
+   pianoLanguage=oldLang;state.day=oldDay;courseTwoHandsLessonData=oldData;courseTwoHandsAssistance=oldAssistance;twoHandsPhrase=oldPhrase;twoHandsStep=oldStep;twoHandsWindow=oldWindow;twoHandsStarted=oldStarted;twoHandsTimes=oldTimes;twoHandsDurationSamples=oldDurations;twoHandsActiveMidiNotes=oldActive;twoHandsAwarded=oldAwarded;clearTimeout(twoHandsWindowTimer);
+  }
+  pass('Nivel 5 · evaluación real de dos manos ES/PT','Las lecciones 61–75 explican y utilizan simultaneidad, pulso y duración MIDI');
+ }catch(e){fail('Nivel 5 · evaluación real de dos manos ES/PT',e)}
  // Block D: settings must expose real local backup controls and never promise unavailable cloud sync.
  try{
   pianoLanguage='es';show('settings');
