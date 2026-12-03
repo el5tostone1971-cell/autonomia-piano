@@ -475,6 +475,28 @@ const assert = require('node:assert/strict');
     assert.deepEqual(beginnerSkillsAudit.mapped,[true,true,true],'Faltan motores específicos para los días 13–15');
     assert.deepEqual({orientationRendered:beginnerSkillsAudit.orientationRendered,orientationPassed:beginnerSkillsAudit.orientationPassed,pulseRendered:beginnerSkillsAudit.pulseRendered,pulsePassed:beginnerSkillsAudit.pulsePassed,echoRendered:beginnerSkillsAudit.echoRendered,echoPassed:beginnerSkillsAudit.echoPassed},{orientationRendered:true,orientationPassed:true,pulseRendered:true,pulseStructureValid:true,pulseRejectsSeven:true,pulsePassed:true,echoRendered:true,echoPassed:true},'Una de las actividades de orientación, pulso u oído no se renderiza o no evalúa su habilidad');
 
+    // La retirada de ayudas en coordinación debe cambiar realmente el contenido visible.
+    const progressiveHelpAudit = await page.evaluate(() => {
+      const original=clone(state),oldDay=state.day;
+      state.day=90;
+      const setFloor=value=>{state.skills=Object.fromEntries(MOTOR11_SKILLS.map(key=>[key,value]));};
+      setFloor(10);openLesson('l61');
+      const guide=document.getElementById('courseTwoHandsGuide');
+      const guideMode=guide?.dataset.supportMode,guideHidden=guide?.classList.contains('hidden'),guideText=guide?.innerText||'';
+      setFloor(45);openLesson('l61');
+      const reduced=document.getElementById('courseTwoHandsGuide');
+      const reducedMode=reduced?.dataset.supportMode,reducedMarks=(reduced?.innerText.match(/\?/g)||[]).length;
+      setFloor(60);openLesson('l61');
+      const memory=document.getElementById('courseTwoHandsGuide');
+      const memoryMode=memory?.dataset.supportMode,memoryMarks=(memory?.innerText.match(/\?/g)||[]).length;
+      setFloor(80);openLesson('l61');
+      const autonomous=document.getElementById('courseTwoHandsGuide');
+      const autonomousMode=autonomous?.dataset.supportMode,autonomousHidden=autonomous?.classList.contains('hidden');
+      state=original;state.day=oldDay;saveState();
+      return {guideMode,guideHidden,guideHasDetails:guideText.includes('Izquierda:')&&guideText.includes('Derecha:'),reducedMode,reducedMarks,memoryMode,memoryMarks,autonomousMode,autonomousHidden};
+    });
+    assert.deepEqual(progressiveHelpAudit,{guideMode:'guide',guideHidden:false,guideHasDetails:true,reducedMode:'reduced',reducedMarks:3,memoryMode:'memory',memoryMarks:8,autonomousMode:'autonomous',autonomousHidden:true},'La guía de coordinación no reduce las pistas gradualmente según la competencia más débil');
+
     assert.deepEqual(lessonAudit.results.filter(x => x.spanishLeak), [], 'Hay instrucciones en español al recorrer lecciones en portugués: ' + JSON.stringify(lessonAudit.results.filter(x => x.spanishLeak)));
     assert.deepEqual(lessonAudit.results.filter(x => !x.guideValid || x.guideSpanishLeak), [], 'Hay guías pedagógicas ausentes o incompletas en portugués: ' + JSON.stringify(lessonAudit.results.filter(x => !x.guideValid || x.guideSpanishLeak)));
     assert.deepEqual(lessonAudit.results.filter(x => Number(x.id.slice(1)) <= 12 && !x.guideSpecific), [], 'Las primeras doce lecciones no tienen orientación específica para su ejercicio: ' + JSON.stringify(lessonAudit.results.filter(x => Number(x.id.slice(1)) <= 12 && !x.guideSpecific)));
