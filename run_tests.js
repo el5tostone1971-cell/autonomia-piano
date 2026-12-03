@@ -49,6 +49,7 @@
   localStorage.clear(); state=clone(defaultState); state.day=1; state.lessons={}; state.god.spaced.queue=[]; saveState();
   const midi=(pc,oct=4)=>12*(oct+1)+NOTE_NAMES.indexOf(pc);
   const playSeqTest=(seq)=>seq.forEach(n=>pressKey(n,'test'));
+  try{const oldShow=showHTML,oldLang=pianoLanguage,oldPlay=playSeq;let markup='',demo=null;showHTML=x=>{markup=x};pianoLanguage='es';patternLesson();assert(markup.includes('Do (C)')&&markup.includes('Re (D)')&&markup.includes('Mi (E)')&&markup.includes('Fa (F)')&&markup.includes('Sol (G)'),'La lección 2 no explica la equivalencia entre nombres y letras');assert(markup.includes('1 pulgar')&&markup.includes('2 índice')&&markup.includes('3 medio')&&markup.includes('4 anular')&&markup.includes('5 meñique'),'La lección 2 no enseña la digitación completa');playSeq=(seq,interval,duration)=>{demo={seq,interval,duration}};playFiveFingerModel();assert(demo&&demo.seq.join(',')==='60,62,64,65,67,65,64,62,60','El modelo audible no reproduce la frase de cinco dedos');rhythmLesson();assert(markup.includes('ocho pulsos de preparación')&&markup.includes('ocho ataques'),'La lección 3 no coincide con su ejercicio de ocho pulsos');assert(LESSONS.find(x=>x.id==='l3').desc.includes('ocho pulsos'),'La descripción de la lección 3 no declara ocho pulsos');assert(FOUNDATION_LEARNING_PATH[2].listen.includes('Do (C)')&&FOUNDATION_LEARNING_PATH[2].practice.includes('dedo 1')&&FOUNDATION_LEARNING_PATH[3].listen.includes('ocho pulsos'),'La guía fundacional no coincide con las instrucciones de las lecciones');showHTML=oldShow;pianoLanguage=oldLang;playSeq=oldPlay;pass('Pedagogía inicial · equivalencias, digitación y pulso','la lección 2 enseña antes de evaluar; la lección 3 declara y enseña ocho pulsos')}catch(e){fail('Pedagogía inicial · equivalencias, digitación y pulso',e)}
   const completeCourseLesson=async(l)=>{
     openLesson(l.id);
     switch(l.id){
@@ -124,7 +125,7 @@
   assert(level1.slice(12).every(l=>['orientationCourse','pulseCourse','echoCourse'].includes(l.kind)),'La integración final del Nivel 1 no contiene orientación, pulso y oído');
   const level1ExpectedKinds=['find','pattern','rhythm','memory','ear','chords','left','separate','memory2','rhythm2','chordseq','autonomy','orientationCourse','pulseCourse','echoCourse'];
   assert(level1.every((l,i)=>l.kind===level1ExpectedKinds[i]),'La secuencia de motores del Nivel 1 no coincide con el recorrido diseñado');
-  const level1TeachingChecks=['cuatro Do','cinco dedos','cuatro pulsos','de memoria','contorno','tríada de Do mayor','registro grave','frase de la derecha','motivos','ataques regulares','nota común','memoria inmediata'];
+  const level1TeachingChecks=['cuatro Do','cinco dedos','ocho pulsos','de memoria','contorno','tríada de Do mayor','registro grave','frase de la derecha','motivos','ataques regulares','nota común','memoria inmediata'];
   assert(level1.slice(0,12).every((l,i)=>l.desc.toLowerCase().includes(level1TeachingChecks[i].toLowerCase())),'La descripción pedagógica del Nivel 1 perdió su objetivo explícito');
 
   const savedLanguage=pianoLanguage;pianoLanguage='pt';const ptLevel1=level1.slice(0,12).map(l=>pianoTranslateText(l.desc));pianoLanguage=savedLanguage;
@@ -284,7 +285,7 @@
  try{state=clone(defaultState);state.theory=state.theory||{completed:{},xp:0};state.theory.completed={};show('repertoire');assert(!document.getElementById('main').textContent.includes('Primero entendamos esto'),'repertorio bloqueó al principiante por teoría');assert(document.getElementById('main').textContent.includes('Amanecer'),'repertorio no ofrece la primera pieza');pass('Acceso inicial al repertorio','principiante puede empezar sin prerequisitos teóricos')}catch(e){fail('Acceso inicial al repertorio',e)}
 
  // Two hands.
- try{newTwoHands();const twoHandsMarkup=twoHandsView();const twoHandsModel=twoHandsModelEvents(twoHandsPhrase),twoHandsExpected=twoHandsPhrase.events.reduce((sum,event)=>sum+event.left.length+event.right.length,0),twoHandsBeatMs=60000/(twoHandsPhrase.tempo||72);assert(twoHandsPhrase.events.length===8&&twoHandsModel.length===20,'dos manos no desarrolla una frase musical de ocho pulsos con cuatro acordes sostenidos');assert(twoHandsModel.filter(event=>event.hand==='left').length===12&&twoHandsModel.filter(event=>event.hand==='right').length===8,'el modelo no sostiene cuatro acordes y ocho notas melódicas');assert(twoHandsModel.filter(event=>event.hand==='left').every(event=>event.duration>=Math.max(.12,twoHandsBeatMs/1000*1.8)),'la armonía izquierda no se sostiene durante dos pulsos');assert(twoHandsModel.filter(event=>event.hand==='right').every(event=>event.duration>=Math.max(.12,twoHandsBeatMs/1000*.8)),'la melodía derecha no completa su pulso');assert(twoHandsModel.every(event=>Math.abs(event.at/twoHandsBeatMs-Math.round(event.at/twoHandsBeatMs))<.002),'el modelo de dos manos no programa las entradas sobre el pulso');assert(twoHandsMarkup.includes('♫ Escuchar modelo')||twoHandsMarkup.includes('♫ Ouvir modelo'),'falta el botón para escuchar el modelo de dos manos');const firstLeft=twoHandsPhrase.events[0].left[0],firstRight=twoHandsPhrase.events[0].right[0],leftLabel=NOTE_NAMES[firstLeft%12]+(Math.floor(firstLeft/12)-1),rightLabel=NOTE_NAMES[firstRight%12]+(Math.floor(firstRight/12)-1);assert((twoHandsMarkup.includes('Izquierda:')||twoHandsMarkup.includes('Esquerda:'))&&(twoHandsMarkup.includes('Derecha:')||twoHandsMarkup.includes('Direita:'))&&twoHandsMarkup.includes(leftLabel)&&twoHandsMarkup.includes(rightLabel),'dos manos no muestra las notas y octavas que debe tocar cada mano');const realSetTimeout=window.setTimeout,realClearTimeout=window.clearTimeout;let capturedDelay=0,capturedTimer=null;try{window.setTimeout=(fn,delay)=>{capturedTimer=fn;capturedDelay=delay;return 987};window.clearTimeout=()=>{};startTwoHands();registerTwoHandsNote(twoHandsPhrase.events[0].left[0]);assert(capturedDelay===220,'la ventana de coordinación sigue siendo demasiado permisiva');capturedTimer();assert(twoHandsWindow.length===0&&twoHandsWindowStartedAt===null,'la ventana no descartó el acorde incompleto al vencer los 220 ms')}finally{window.setTimeout=realSetTimeout;window.clearTimeout=realClearTimeout}startTwoHands();for(const ev of twoHandsPhrase.events)for(const n of ev.left.concat(ev.right))registerTwoHandsNote(n);const twoHandsBeat=60000/twoHandsPhrase.tempo;twoHandsTimes=twoHandsPhrase.events.map((_,i)=>i*twoHandsBeat);checkTwoHands();assert(twoHandsAwarded,'dos manos no otorgó dominio con el pulso correcto');newTwoHands();const lateBeat=60000/twoHandsPhrase.tempo;startTwoHands();for(const ev of twoHandsPhrase.events)for(const n of ev.left.concat(ev.right))registerTwoHandsNote(n);twoHandsTimes=twoHandsPhrase.events.map((_,i)=>i*(lateBeat+300));const lateIntervals=twoHandsTimes.slice(1).map((time,i)=>(time-twoHandsTimes[i])-lateBeat);assert(lateIntervals.every(error=>error>=299&&error<=301),'el test no generó ataques 300 ms atrasados: '+JSON.stringify(lateIntervals));twoHandsAwarded=false;checkTwoHands();assert(!twoHandsAwarded,'dos manos aprobó una frase con ataques 300 ms atrasados');pass('Dos manos','coordinación dentro de 220 ms y pulso validado con tolerancia estricta')}catch(e){fail('Dos manos',e)}
+ try{newTwoHands();const twoHandsMarkup=twoHandsView();const twoHandsModel=twoHandsModelEvents(twoHandsPhrase),twoHandsExpected=twoHandsPhrase.events.reduce((sum,event)=>sum+event.left.length+event.right.length,0),twoHandsBeatMs=60000/(twoHandsPhrase.tempo||72);assert(twoHandsPhrase.events.length===8&&twoHandsModel.length===20,'dos manos no desarrolla una frase musical de ocho pulsos con cuatro acordes sostenidos');assert(twoHandsModel.filter(event=>event.hand==='left').length===12&&twoHandsModel.filter(event=>event.hand==='right').length===8,'el modelo no sostiene cuatro acordes y ocho notas melódicas');assert(twoHandsModel.filter(event=>event.hand==='left').every(event=>event.duration>=Math.max(.12,twoHandsBeatMs/1000*1.8)),'la armonía izquierda no se sostiene durante dos pulsos');assert(twoHandsModel.filter(event=>event.hand==='right').every(event=>event.duration>=Math.max(.12,twoHandsBeatMs/1000*.8)),'la melodía derecha no completa su pulso');assert(twoHandsModel.every(event=>Math.abs(event.at/twoHandsBeatMs-Math.round(event.at/twoHandsBeatMs))<.002),'el modelo de dos manos no programa las entradas sobre el pulso');assert(twoHandsMarkup.includes('♫ Escuchar modelo')||twoHandsMarkup.includes('♫ Ouvir modelo'),'falta el botón para escuchar el modelo de dos manos');const firstLeft=twoHandsPhrase.events[0].left[0],firstRight=twoHandsPhrase.events[0].right[0],leftLabel=NOTE_NAMES[firstLeft%12]+(Math.floor(firstLeft/12)-1),rightLabel=NOTE_NAMES[firstRight%12]+(Math.floor(firstRight/12)-1);assert((twoHandsMarkup.includes('Izquierda:')||twoHandsMarkup.includes('Esquerda:'))&&(twoHandsMarkup.includes('Derecha:')||twoHandsMarkup.includes('Direita:'))&&twoHandsMarkup.includes(leftLabel)&&twoHandsMarkup.includes(rightLabel),'dos manos no muestra las notas y octavas que debe tocar cada mano');startTwoHands();const firstEvent=twoHandsPhrase.events[0],leftHold=twoHandsExpectedHoldMs(twoHandsPhrase,'left',0),rightHold=twoHandsExpectedHoldMs(twoHandsPhrase,'right',0);for(const note of firstEvent.left.concat(firstEvent.right))registerTwoHandsNote(note,performance.now(),'midi');for(const note of firstEvent.left)registerTwoHandsMidiOff(note,leftHold);for(const note of firstEvent.right)registerTwoHandsMidiOff(note,rightHold);assert(twoHandsDurationSamples.left.length===firstEvent.left.length&&twoHandsDurationSamples.right.length===firstEvent.right.length,'note-off MIDI no separó la duración de la izquierda y la derecha');assert(twoHandsDurationSamples.left.every(x=>Math.abs(x.duration-x.expectedMs)<1)&&twoHandsDurationSamples.right.every(x=>Math.abs(x.duration-x.expectedMs)<1),'la medición MIDI no conservó la duración esperada de cada mano');clearTwoHands();const realSetTimeout=window.setTimeout,realClearTimeout=window.clearTimeout;let capturedDelay=0,capturedTimer=null;try{window.setTimeout=(fn,delay)=>{capturedTimer=fn;capturedDelay=delay;return 987};window.clearTimeout=()=>{};startTwoHands();registerTwoHandsNote(twoHandsPhrase.events[0].left[0]);assert(capturedDelay===120,'la ventana de coordinación debe limitarse a 120 ms');capturedTimer();assert(twoHandsWindow.length===0&&twoHandsWindowStartedAt===null,'la ventana no descartó el acorde incompleto al vencer los 120 ms')}finally{window.setTimeout=realSetTimeout;window.clearTimeout=realClearTimeout}const feedTwoHandsPhrase=()=>{for(let i=0;i<twoHandsPhrase.events.length;i++){const ev=twoHandsPhrase.events[i],prev=twoHandsPhrase.events[i-1],leftChanged=!prev||prev.left.join(',')!==ev.left.join(',');for(const n of (leftChanged?ev.left:[]).concat(ev.right))registerTwoHandsNote(n,performance.now(),'virtual')}};startTwoHands();feedTwoHandsPhrase();const twoHandsBeat=60000/twoHandsPhrase.tempo;twoHandsTimes=twoHandsPhrase.events.map((_,i)=>i*twoHandsBeat);const leftExpectedCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),rightExpectedCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0);twoHandsDurationSamples={left:Array(leftExpectedCount).fill(twoHandsBeat*1.88),right:Array(rightExpectedCount).fill(twoHandsBeat*.88)};checkTwoHands();assert(twoHandsAwarded,'dos manos no otorgó dominio con simultaneidad, pulso y duración correctos');newTwoHands();const lateBeat=60000/twoHandsPhrase.tempo;startTwoHands();feedTwoHandsPhrase();twoHandsDurationSamples={left:Array(leftExpectedCount).fill(lateBeat*1.88),right:Array(rightExpectedCount).fill(lateBeat*.88)};twoHandsTimes=twoHandsPhrase.events.map((_,i)=>i*(lateBeat+300));const lateIntervals=twoHandsTimes.slice(1).map((time,i)=>(time-twoHandsTimes[i])-lateBeat);assert(lateIntervals.every(error=>error>=299&&error<=301),'el test no generó ataques 300 ms atrasados: '+JSON.stringify(lateIntervals));twoHandsAwarded=false;checkTwoHands();assert(!twoHandsAwarded,'dos manos aprobó una frase con ataques 300 ms atrasados');pass('Dos manos','acorde izquierdo sostenido, melodía derecha, ventana de 120 ms, pulso y duración independiente')}catch(e){fail('Dos manos',e)}
  // Curso de dos manos: cada bloque debe reunirse en una ventana acotada, sin asumir cuatro notas.
  try{
   courseTwoHandsEvents=[{left:[48,52,55],right:[60]},{left:[48],right:[62,64]}];
@@ -301,8 +302,26 @@
   clearCourseTwoHands();
   pass('Dos manos · ventana y patrones variables','descarta notas dispersas y valida bloques con cantidades distintas');
  }catch(e){fail('Dos manos · ventana y patrones variables',e)}
+ // Memory assessment: the no-clue seven-note challenge must contribute independent evidence.
+ try{
+  const previous={state,memoryAttemptScored,autoChallengeReady,autoInput};
+  state=clone(defaultState);memoryAttemptScored=false;autoChallengeReady=true;autoInput=['C','D','E','F','G','A','B'];
+  checkPattern('l12',['C','D','E','F','G','A','B'],'autonomy');
+  assert(state.god.memoryAssessment.attempts===1&&state.god.memoryAssessment.correct===1,'la prueba final sin pistas no registró evidencia de memoria');
+  assert(memoryAttemptScored===true,'la prueba final permitió puntuar dos veces el mismo intento');
+  const before=state.skills.memory||0;memoryAttemptScored=false;
+  assert(recordMemoryEvidence(true,'CDEFGAB')===false,'la misma frase volvió a registrarse');
+  assert((state.skills.memory||0)===before&&state.god.memoryAssessment.attempts===1,'la evidencia duplicada alteró la competencia');
+  state=clone(defaultState);memoryAttemptScored=false;
+  for(const [seq,ok] of [['CDEFG',true],['DEFG A'.replace(/ /g,''),true],['EFGAB',false]]){memoryAttemptScored=false;recordMemoryEvidence(ok,seq)}
+  assert(state.god.memoryAssessment.attempts===3&&state.god.memoryAssessment.correct===2,'no acumuló tres evidencias independientes');
+  assert(state.skills.memory===2,'no acreditó memoria con dos aciertos de tres intentos');
+  pass('Memoria · evidencia independiente','prueba sin pistas + anti-duplicado + dominio por lote 2/3');
+  state=previous.state;memoryAttemptScored=previous.memoryAttemptScored;autoChallengeReady=previous.autoChallengeReady;autoInput=previous.autoInput;
+ }catch(e){fail('Memoria · evidencia independiente',e)}
+
  // Technique.
- try{newTechnique();startTechnique();const beat=60000/techniqueExercise.tempo;let techniqueElapsed=0;techniqueTimes=techniqueExercise.notes.map((_,i)=>{const at=techniqueElapsed;techniqueElapsed+=(techniqueExercise.dur?.[i]||1)*beat;return at});techniqueStep=techniqueExercise.notes.length;checkTechnique();assert(techniqueAwarded,'técnica no aprobó');pass('Técnica/digitación','secuencia + pulso aceptados')}catch(e){fail('Técnica/digitación',e)}
+ try{techniqueCycleIndex=-1;newTechnique();assert(techniqueExercise.id==='t1','la técnica no comienza por la posición básica de la mano derecha');newTechnique();assert(techniqueExercise.id==='t2','la técnica no continúa con la mano izquierda antes de los ejercicios avanzados');techniqueCycleIndex=-1;newTechnique();const techniqueMarkup=techniqueView();assert(techniqueMarkup.includes('Preparación corporal')&&techniqueMarkup.includes('muñeca alineada')&&techniqueMarkup.includes('1 pulgar'),'la guía técnica no enseña postura y numeración de dedos');startTechnique();const beat=60000/techniqueExercise.tempo;let techniqueElapsed=0;techniqueTimes=techniqueExercise.notes.map((_,i)=>{const at=techniqueElapsed;techniqueElapsed+=(techniqueExercise.dur?.[i]||1)*beat;return at});techniqueStep=techniqueExercise.notes.length;checkTechnique();assert(techniqueAwarded,'técnica no aprobó');pass('Técnica/digitación','secuencia + pulso aceptados')}catch(e){fail('Técnica/digitación',e)}
  // Repertoire.
  try{newRepertoire();repertoireTempoOverride=null;startRepertoire();repertoireInput=repertoirePiece.notes.slice();const unit=60000/getRepertoireTempo();let elapsed=0;repertoireTimes=repertoirePiece.notes.map((_,i)=>{const at=elapsed;elapsed+=(repertoirePiece.dur[i]||1)*unit;return at});checkRepertoire();assert(repertoireAwarded,'repertorio no aprobó');pass('Repertorio','notas + timing aceptados')}catch(e){fail('Repertorio',e)}
  // Repertoire progression: learn by pitch class, read exact octave, then play from memory.
@@ -339,8 +358,100 @@
  try{state=clone(defaultState);midiTelemetry={eventsOn:[],eventsOff:[],notes:0,pedal:0};for(let i=0;i<5;i++){midiTelemetry.eventsOn.push({note:60+i,velocity:80,time:i*500});midiTelemetry.eventsOff.push({note:60+i,duration:350});}midiTelemetry.notes=5;analyzePerformance();assert(state.god.performance.sessions.length===1,'Performance no guardó sesión');pass('Performance Engine','métricas calculadas y guardadas')}catch(e){fail('Performance Engine',e)}
  // Initial diagnostic.
  try{state=clone(defaultState);state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:80})),};finishEntryDiagnostic();assert(state.god.diagnostic.score===80,'diagnóstico no calculó promedio');assert(state.skills.orientation===80&&state.skills.autonomy===0,'el diagnóstico otorgó autonomía sin una prueba independiente');state.skills.right=67;state.skills.autonomy=42;state.god.skillEvidenceLog=[{category:'previousPractice'}];state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:20})),};finishEntryDiagnostic();assert(state.skills.right===67&&state.skills.autonomy===42,'repetir el diagnóstico borró competencias demostradas previamente');state.day=24;state.lessons={l1:true,l2:true};state.god.diagnostic={running:true,results:ENTRY_TASKS.map((t,i)=>({id:t.id,score:20}))};finishEntryDiagnostic();assert(state.day===24,'repetir el diagnóstico retrocedió el día del curso');pass('Diagnóstico inicial','sin autonomía inferida, conserva competencias y no retrocede el curso')}catch(e){fail('Diagnóstico inicial',e)}
+ // Initial diagnostic: no irrelevant audio cue; chord assessment penalizes wrong pitches and cannot hang on repeated notes.
+ try{
+  const previous={state,entryDiagActive,entryDiagTask,entryDiagInput,entryDiagTimes};
+  assert(!String(runEntryDiagnostic).includes("playEntryCue('ear'"),'el diagnóstico inicial reproduce una secuencia de oído antes de la primera tarea');
+  state=clone(defaultState);state.god.diagnostic={running:true,results:[]};entryDiagTask=5;entryDiagInput=[60,64,67,69];entryDiagTimes=[0,30,60,90];finishEntryTask();
+  assert(state.god.diagnostic.results[0].score<100,'un acorde con una nota ajena recibió puntuación perfecta');
+  state=clone(defaultState);state.god.diagnostic={running:true,results:[]};entryDiagActive=true;entryDiagTask=5;entryDiagInput=[];entryDiagTimes=[];
+  for(let i=0;i<5;i++)entryDiagRecord(60);
+  assert(entryDiagTask===6&&state.god.diagnostic.results.length===1,'el diagnóstico de acorde quedó bloqueado por notas repetidas');
+  state=previous.state;entryDiagActive=previous.entryDiagActive;entryDiagTask=previous.entryDiagTask;entryDiagInput=previous.entryDiagInput;entryDiagTimes=previous.entryDiagTimes;
+  pass('Diagnóstico · acorde y flujo de entrada','penaliza notas ajenas, limita repeticiones y no reproduce una pista prematura');
+ }catch(e){fail('Diagnóstico · acorde y flujo de entrada',e)}
  // Diagnosis must keep reading independent from right-hand pattern and must not infer left-hand skill from low-register notes.
- try{state=clone(defaultState);state.skills.left=47;state.god.skillEvidenceLog=[];const scores={orientation:80,pattern:90,rhythm:80,reading:30,ear:80,chords:80,memory:80,technique:100};state.god.diagnostic={running:true,results:ENTRY_TASKS.map(t=>({id:t.id,score:scores[t.id]}))};finishEntryDiagnostic();assert(state.skills.right===90,'la lectura se mezcló con la secuencia de mano derecha');assert(state.skills.reading===30,'no se registró lectura como competencia independiente');assert(state.skills.left===47,'el registro grave se atribuyó a la mano izquierda');assert(state.god.diagnostic.skills.left===47,'el perfil informó una medición de mano izquierda inexistente');pass('Diagnóstico · competencias independientes','lectura separada; mano izquierda no inferida desde el registro grave')}catch(e){fail('Diagnóstico · competencias independientes',e)}
+ try{state=clone(defaultState);state.skills.left=47;state.god.skillEvidenceLog=[];const scores={orientation:80,pattern:90,rhythm:80,reading:30,ear:80,chords:80,memory:80,technique:100};state.god.diagnostic={running:true,results:ENTRY_TASKS.map(t=>({id:t.id,score:scores[t.id]}))};finishEntryDiagnostic();assert(state.skills.right===0,'se acreditó mano derecha sin detectar qué mano tocó');assert(state.god.diagnostic.skills.melody===90,'no se conservó la precisión melódica como resultado separado');assert(state.skills.reading===30,'no se registró lectura como competencia independiente');assert(state.skills.left===47,'el registro grave se atribuyó a la mano izquierda');assert(!Object.prototype.hasOwnProperty.call(state.god.diagnostic.skills,'left'),'el perfil muestra una medición de mano izquierda inexistente');assert(!Object.prototype.hasOwnProperty.call(state.god.diagnostic.skills,'autonomy'),'el perfil muestra autonomía sin una prueba independiente');pass('Diagnóstico · competencias independientes','lectura y precisión melódica separadas; no informa mano ni autonomía sin medirlas')}catch(e){fail('Diagnóstico · competencias independientes',e)}
+ // Bloque B · oído avanzado: intervalos identificables y evidencia separada por competencia.
+ try{
+  const previous={state,earAdvancedState,pianoLanguage,random:Math.random,playSeq,scheduleToneEvents};
+  try{
+   state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+   earAdvancedState={piece:0,question:{type:'interval'},answer:[],score:0,rounds:0,started:false};
+   const esChoices=earAdvancedQuestion({type:'interval'});
+   assert(['Segunda menor','Segunda mayor','Tercera menor','Tercera mayor','Cuarta justa','Quinta justa','Octava'].every(x=>esChoices.includes(x)),'No ofrece clases de intervalo reconocibles');
+   pianoLanguage='pt';const ptChoices=earAdvancedQuestion({type:'interval'});
+   assert(['Segunda menor','Segunda maior','Terça menor','Terça maior','Quarta justa','Quinta justa','Oitava'].every(x=>ptChoices.includes(x)),'Faltan nombres de intervalos en portugués');
+   pianoLanguage='es';Math.random=()=>0;playSeq=()=>{};earAdvancedState.question={type:'interval',_answered:false};earAdvancedPlay();
+   assert(earAdvancedState.question.playNotes[1]-earAdvancedState.question.playNotes[0]===1&&earAdvancedState.question.expectedAnswer==='Segunda menor','El estímulo no coincide con la segunda menor');
+   earAdvancedState.question._answered=false;earAdvancedAnswer('Segunda menor');
+   assert(state.earAdvanced.byType.interval.correct===1,'No reconoció la respuesta del intervalo');
+   state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+   for(let i=0;i<10;i++)recordEarAdvancedResult({type:'interval',playNotes:[48+i,49+i],_answered:false,xp:0},i<8);
+   assert(state.skills.ear===5&&state.earAdvanced.byType.interval.mastered===true,'No acreditó oído con 8/10 evidencias independientes');
+   for(let i=0;i<10;i++)recordEarAdvancedResult({type:'memory',playNotes:[70+i,71+i],_answered:false,xp:0},true);
+   assert(state.skills.ear===5&&!state.earAdvanced.byType.memory?.mastered,'La memoria acreditó indebidamente oído');
+   // La tónica se deduce del contexto armónico; la melodía no empieza ni termina en la respuesta.
+   state=clone(defaultState);state.skills.ear=0;state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+   pianoLanguage='es';Math.random=()=>0;let tonicEvents=[];scheduleToneEvents=events=>{tonicEvents=events};playSeq=()=>{};
+   earAdvancedState={piece:0,question:{type:'tonic',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+   earAdvancedPlay();const tonicQ=earAdvancedState.question;
+   assert(tonicQ.tonicRoot===48,'No guardó la tónica real del estímulo');
+   assert(tonicQ.playNotes.length===6&&tonicQ.playNotes.every(n=>n%12!==tonicQ.tonicRoot%12),'La melodía revela la tónica por repetición directa');
+   assert(tonicQ.playNotes[0]!==tonicQ.tonicRoot&&tonicQ.playNotes.at(-1)!==tonicQ.tonicRoot,'La melodía empieza o termina en la tónica');
+   assert(tonicEvents.filter(e=>e.at===0).length===3&&tonicEvents.some(e=>e.note===tonicQ.tonicRoot&&e.at===0),'Falta el acorde contextual de tónica');
+   earAdvancedState.started=true;earAdvancedState.answer=[tonicQ.tonicRoot];earAdvancedCheckKeyboard();
+   assert(state.earAdvanced.byType.tonic.correct===1,'No aceptó la tónica real como respuesta');
+   assert(earAdvancedBank.find(x=>x.type==='transcribe')?.level===1,'La transcripción no está disponible desde el inicio para progresar gradualmente');
+   // La transcripción progresa de frases cortas por grados conjuntos a frases más largas con saltos.
+   const scaleClasses=new Set([0,2,4,5,7,9,11]);
+   const lengths={1:3,2:4,3:5,4:6};
+   for(const day of [1,24,47,70]){
+    state=clone(defaultState);state.day=day;Math.random=()=>0;playSeq=()=>{};
+    earAdvancedState={piece:0,question:{type:'transcribe',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+    earAdvancedPlay();const tq=earAdvancedState.question;
+    const expectedDifficulty=Math.max(1,Math.min(4,1+Math.floor((day-1)/23)));
+    assert(tq.transcriptionDifficulty===expectedDifficulty,'La dificultad no acompaña el avance del curso en día '+day);
+    assert(tq.playNotes.length===lengths[expectedDifficulty],'Longitud incorrecta para dificultad '+expectedDifficulty);
+    assert(tq.playNotes.every(n=>scaleClasses.has((n-48)%12)),'La melodía contiene notas fuera de la escala mayor');
+    assert(tq.playNotes.every((n,i)=>i===0||n!==tq.playNotes[i-1]),'La frase contiene repeticiones accidentales');
+   }
+   // Acordes y progresiones: verificar los tres objetivos, la referencia tonal y la respuesta ES/PT.
+   for(const pick of [0,0.4,0.8]){
+    state=clone(defaultState);state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+    let randomCalls=0,events=[];Math.random=()=>randomCalls++===0?0:pick;scheduleToneEvents=e=>{events=e};
+    earAdvancedState={piece:0,question:{type:'chord',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+    earAdvancedPlay();const cq=earAdvancedState.question;
+    assert(cq.playChords.length===2&&cq.playChords[0].join(',')==='48,52,55','El ejercicio de acorde no presenta primero la tónica de referencia');
+    assert(events.length===6&&events.filter(e=>e.at===0).length===3&&events.filter(e=>e.at===900).length===3,'El acorde objetivo no se escucha separado de la referencia');
+    earAdvancedAnswer(cq.expectedAnswer);
+    assert(state.earAdvanced.byType.chord.correct===1,'No acepta la función armónica correcta: '+cq.expectedAnswer);
+   }
+   for(const pick of [0,0.4,0.8]){
+    state=clone(defaultState);state.earAdvanced={correct:0,total:0,byType:{},seenStimuli:[]};
+    let randomCalls=0,events=[];Math.random=()=>randomCalls++===0?0:pick;scheduleToneEvents=e=>{events=e};
+    earAdvancedState={piece:0,question:{type:'progression',_answered:false,xp:0},answer:[],score:0,rounds:0,started:false};
+    earAdvancedPlay();const pq=earAdvancedState.question;
+    assert(pq.playChords.length===5,'La progresión no contiene referencia + cuatro acordes');
+    assert(pq.playChords.slice(1).length===4&&pq.playNotes.length===4,'La progresión no presenta cuatro grados');
+    assert(events.length===15&&[0,900,1520,2140,2760].every(at=>events.filter(e=>e.at===at).length===3),'Los cuatro acordes no se reproducen como bloques temporales distinguibles');
+    earAdvancedAnswer(pq.expectedAnswer);
+    assert(state.earAdvanced.byType.progression.correct===1,'No acepta la progresión correcta: '+pq.expectedAnswer);
+   }
+   const chordExplanations=['Tónica','Dominante','Relativa menor'].map(x=>earAdvancedExplanation({type:'chord'},x));
+   assert(chordExplanations.every(x=>x.length>35),'La corrección de acordes no explica la función armónica');
+   const progressionExplanations=['I-V-vi-IV','I-vi-IV-V','vi-IV-I-V'].map(x=>earAdvancedExplanation({type:'progression'},x));
+   assert(progressionExplanations.every(x=>x.length>55),'La corrección de progresiones no explica el recorrido armónico');
+   pianoLanguage='pt';const ptChordChoices=earAdvancedQuestion({type:'chord'}),ptProgressionChoices=earAdvancedQuestion({type:'progression'});
+   assert(ptChordChoices.includes('Tônica')&&ptChordChoices.includes('Dominante')&&ptChordChoices.includes('Relativa menor'),'Faltan funciones armónicas en portugués');
+   assert(ptProgressionChoices.includes('I–V–vi–IV')&&ptProgressionChoices.includes('I–vi–IV–V')&&ptProgressionChoices.includes('vi–IV–I–V'),'Faltan progresiones en portugués');
+   pianoLanguage='es';
+   pass('Acordes y progresiones','tres funciones armónicas + tres secuencias, referencia tonal, escucha por bloques y respuestas ES/PT');
+   pass('Transcripción melódica progresiva','3–6 notas, escala mayor coherente y saltos crecientes según el avance del curso');
+   pass('Bloque B · oído avanzado','intervalos ES/PT + evidencia independiente + tónica contextual sin revelar la respuesta en la melodía');
+  }finally{state=previous.state;earAdvancedState=previous.earAdvancedState;pianoLanguage=previous.pianoLanguage;Math.random=previous.random;playSeq=previous.playSeq;scheduleToneEvents=previous.scheduleToneEvents;}
+ }catch(e){fail('Bloque B · oído avanzado',e)}
+ 
  // Ear basic.
  try{state=clone(defaultState);show('ear');earRound=[60,62,64];window._earContourSolved=false;checkEarContour('up-down');assert(window._earContourSolved!==true,'contorno incorrecto aceptado');checkEarContour('up-up');earInput=['C','D','E'];checkEar();assert(window._earSolved===true,'oído no marcó solución');completeEarAndContinue();assert(state.lessons.l5,'oído no completó');pass('Oído básico','respuesta y continuación funcionan')}catch(e){fail('Oído básico',e)}
  // Accompaniment chord feedback.
@@ -578,11 +689,11 @@
    assert(!document.querySelector('.two-hands-score'),'la autonomía revela la partitura o las notas objetivo');
    assert(document.getElementById('main').innerText.includes('No se muestran las notas objetivo'),'la pantalla no explica que la etapa se hace sin pistas');
    if(i===0){
-    for(let block=0;block<2;block++){const event=twoHandsPhrase.events[block];for(const note of [...event.left,...event.right])registerTwoHandsNote(note)}
+    for(let block=0;block<2;block++){const event=twoHandsPhrase.events[block],prev=twoHandsPhrase.events[block-1],leftChanged=!prev||prev.left.join(',')!==event.left.join(',');for(const note of (leftChanged?event.left:[]).concat(event.right))registerTwoHandsNote(note,performance.now(),'virtual')}
     assert(twoHandsStep===2&&state.repertoireSessions.rp1.mode==='autonomy'&&state.repertoireSessions.rp1.index===2,'el avance parcial de autonomía no se guardó al completar bloques');
     startRepertoireAutonomy();
     assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
-    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;
+    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;const autonomyLeftCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),autonomyRightCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0),autonomyBeat=60000/twoHandsPhrase.tempo;twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array(autonomyRightCount).fill(autonomyBeat*.88)};
     checkTwoHands();
     assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
@@ -826,6 +937,25 @@
   pass('Repertorio original · biblioteca validada',repertoireLibrary.length+' piezas con notas y duraciones alineadas, tempo válido y extensión compatible con el teclado de 61 teclas');
  }catch(e){fail('Repertorio original · biblioteca validada',e)}
 
+ // Repertorio final: canción completa de 32 notas con armonía sostenida y autonomía sin pistas.
+ try{
+  const piece=repertoireLibrary.find(x=>x.id==='rp19');
+  assert(piece&&piece.title.includes('Rock de la Falésia')&&piece.notes.length===32&&piece.dur.length===32,'la pieza final no contiene 32 notas y duraciones alineadas');
+  assert(piece.dur.reduce((sum,d)=>sum+d,0)===33,'la duración total de la pieza final no coincide con sus 33 pulsos');
+  const bars=Array.from({length:8},(_,bar)=>backingTrackChord(piece,bar).join(','));
+  assert(bars.join('|')==='48,52,58|48,52,58|53,57,63|55,59,65|48,52,58|48,52,58|53,57,63|55,59,65','la armonía de los ocho compases no sigue la progresión blues definida');
+  let beat=0;
+  const events=piece.notes.map((note,i)=>{const chord=backingTrackChord(piece,Math.floor(beat/4)),left=piece.level<=1?[chord[0]]:piece.level===2?[chord[0],chord[2]]:piece.level===3?chord.slice():[...chord,chord[0]+12],duration=Number(piece.dur[i])||1,event={left,right:[note],beat,duration};beat+=duration;return event});
+  const phrase={id:'repertoire-rp19',title:piece.title,label:piece.title,tempo:piece.tempo,events},model=twoHandsModelEvents(phrase),left=model.filter(x=>x.hand==='left'),right=model.filter(x=>x.hand==='right');
+  assert(events.length===32&&events.every(x=>x.left.length===4&&x.right.length===1),'la versión autónoma no combina cuatro notas de armonía y una melodía por evento');
+  assert(right.length===32&&left.length===24&&model.length===56,'el modelo no programa las 32 notas melódicas y los seis acordes de cuatro notas');
+  const avgLeftSeconds=left.reduce((sum,x)=>sum+x.duration,0)/left.length,avgRightSeconds=right.reduce((sum,x)=>sum+x.duration,0)/right.length;assert(left.every(x=>x.duration>0.9)&&right.every(x=>x.duration>0.4)&&avgLeftSeconds>avgRightSeconds*1.25,'el modelo no diferencia la duración de la armonía sostenida y la melodía');
+  const oldPhrase=twoHandsPhrase,oldMode=repertoireAutonomyMode,oldStep=twoHandsStep,oldStarted=twoHandsStarted,oldAwarded=twoHandsAwarded;
+  try{twoHandsPhrase=phrase;repertoireAutonomyMode=true;twoHandsStep=0;twoHandsStarted=true;twoHandsAwarded=false;const view=twoHandsView();assert(view.includes('Conectar MIDI')&&!view.includes('two-hands-score'),'la etapa final muestra las notas objetivo en vez de retirarlas');}
+  finally{twoHandsPhrase=oldPhrase;repertoireAutonomyMode=oldMode;twoHandsStep=oldStep;twoHandsStarted=oldStarted;twoHandsAwarded=oldAwarded}
+  pass('Repertorio final · canción completa sin pistas','Rock de la Falésia · 32 notas · 8 compases · armonía izquierda sostenida · melodía derecha · duraciones independientes');
+ }catch(e){fail('Repertorio final · canción completa sin pistas',e)}
+ 
  // Point 3: when an external MIDI output is selected, playback sends an immediate note-on and a timed note-off.
  try{
   const previousOutput=midiOutput,sent=[];

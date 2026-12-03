@@ -611,25 +611,31 @@ const assert = require('node:assert/strict');
     assert.equal(autonomyGateAudit.balanced, 'autonomous', 'El modo autónomo no se habilitó con todas las competencias altas');
     assert.deepEqual(autonomyGateAudit.missingSkill, { score: 89, floor: 0 }, 'El cálculo no mantuvo las nueve competencias fijas e ignoró claves ajenas');
 
-    // El oído avanzado solo suma competencia tras una muestra de cinco respuestas y no permite duplicar una misma pregunta.
+    // El oído avanzado exige diez respuestas por categoría, 80% de precisión y no admite duplicados.
     const earEngineAudit = await page.evaluate(() => {
       const original = clone(state);
       state.skills.ear = 10;
-      state.earAdvanced = { correct: 0, total: 0, byType: {}, skillMilestones: 0 };
+      state.earAdvanced = { correct: 0, total: 0, byType: {}, seenStimuli: [] };
       let duplicateAccepted = null;
       for (let i = 0; i < 5; i++) {
         const q = { type: 'quality', playNotes: [60+i, 64+i, 67+i], _answered: false, xp: 1 };
-        const accepted = recordEarAdvancedResult(q, i < 4);
+        recordEarAdvancedResult(q, i < 4);
         if (i === 0) duplicateAccepted = recordEarAdvancedResult(q, true);
       }
-      const result = { ear: state.skills.ear, total: state.earAdvanced.total, correct: state.earAdvanced.correct, duplicateAccepted };
+      const beforeThreshold = { ear: state.skills.ear, total: state.earAdvanced.total, correct: state.earAdvanced.correct };
+      for (let i = 5; i < 10; i++) {
+        const q = { type: 'quality', playNotes: [60+i, 64+i, 67+i], _answered: false, xp: 1 };
+        recordEarAdvancedResult(q, i < 9);
+      }
+      const result = { ear: state.skills.ear, total: state.earAdvanced.total, correct: state.earAdvanced.correct, duplicateAccepted, beforeThreshold };
       state = original;
       saveState();
       return result;
     });
-    assert.equal(earEngineAudit.ear, 12, 'El oído avanzado no acreditó el umbral de precisión del 80%');
-    assert.equal(earEngineAudit.total, 5, 'El oído avanzado contó dos veces una pregunta o perdió intentos');
-    assert.equal(earEngineAudit.correct, 4, 'El oído avanzado no registró las respuestas correctas');
+    assert.equal(earEngineAudit.beforeThreshold.ear, 10, 'El oído acreditó competencia antes de diez intentos');
+    assert.equal(earEngineAudit.ear, 15, 'El oído no acreditó el umbral de 8/10 por categoría');
+    assert.equal(earEngineAudit.total, 10, 'El oído contó dos veces una pregunta o perdió intentos');
+    assert.equal(earEngineAudit.correct, 8, 'El oído no registró correctamente los 8 aciertos');
     assert.equal(earEngineAudit.duplicateAccepted, false, 'Se pudo acreditar dos veces una misma pregunta');
     // La reproducción de una frase sin ayuda acredita memoria auditiva; autonomía exige aprobar el examen integral.
     const autonomyTransferAudit = await page.evaluate(() => {
@@ -1078,18 +1084,19 @@ const assert = require('node:assert/strict');
 
     // La coordinación de dos manos exige el pulso, no solo reunir las notas correctas.
     const twoHandsTimingAudit = await page.evaluate(() => {
-      const original=clone(state),oldPhrase=twoHandsPhrase,oldStep=twoHandsStep,oldTimes=twoHandsTimes.slice(),oldAwarded=twoHandsAwarded,oldStarted=twoHandsStarted;
+      const original=clone(state),oldPhrase=twoHandsPhrase,oldStep=twoHandsStep,oldTimes=twoHandsTimes.slice(),oldAwarded=twoHandsAwarded,oldStarted=twoHandsStarted,oldDurationSamples=twoHandsDurationSamples;
       state.skills.left=0;state.skills.right=0;state.skills.chords=0;state.god={};
       const oldMessage=document.getElementById('twoHandsMsg'),message=document.createElement('div');message.id='twoHandsMsg';document.body.appendChild(message);
       twoHandsPhrase=MUSICAL_PHRASES[0];twoHandsStep=twoHandsPhrase.events.length;twoHandsAwarded=false;twoHandsStarted=true;
       twoHandsTimes=Array.from({length:8},(_,i)=>i*833);
+      twoHandsDurationSamples={left:Array(15).fill(1250),right:Array(8).fill(730)};
       checkTwoHands();
       const onBeat={left:state.skills.left,right:state.skills.right,chords:state.skills.chords};
       twoHandsStep=twoHandsPhrase.events.length;twoHandsAwarded=false;twoHandsStarted=true;
       twoHandsTimes=[0,833,1666,4000,4833,5666,6499,7332];
       checkTwoHands();
       const offBeat={left:state.skills.left,right:state.skills.right,chords:state.skills.chords,message:document.getElementById('twoHandsMsg')?.textContent||''};
-      message.remove();if(oldMessage)document.body.appendChild(oldMessage);state=original;twoHandsPhrase=oldPhrase;twoHandsStep=oldStep;twoHandsTimes=oldTimes;twoHandsAwarded=oldAwarded;twoHandsStarted=oldStarted;saveState();
+      message.remove();if(oldMessage)document.body.appendChild(oldMessage);state=original;twoHandsPhrase=oldPhrase;twoHandsStep=oldStep;twoHandsTimes=oldTimes;twoHandsAwarded=oldAwarded;twoHandsStarted=oldStarted;twoHandsDurationSamples=oldDurationSamples;saveState();
       return {onBeat,offBeat};
     });
     assert.deepEqual(twoHandsTimingAudit.onBeat,{left:3,right:3,chords:2},'Una coordinación a tempo no acreditó ambas manos y acordes');
