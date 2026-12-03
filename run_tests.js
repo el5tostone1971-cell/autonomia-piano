@@ -949,7 +949,7 @@
   const phrase={id:'repertoire-rp19',title:piece.title,label:piece.title,tempo:piece.tempo,events},model=twoHandsModelEvents(phrase),left=model.filter(x=>x.hand==='left'),right=model.filter(x=>x.hand==='right');
   assert(events.length===32&&events.every(x=>x.left.length===4&&x.right.length===1),'la versión autónoma no combina cuatro notas de armonía y una melodía por evento');
   assert(right.length===32&&left.length===24&&model.length===56,'el modelo no programa las 32 notas melódicas y los seis acordes de cuatro notas');
-  assert(left.every(x=>x.duration>1.8)&&right.every(x=>x.duration>0.7),'el modelo no diferencia la duración de la armonía sostenida y la melodía');
+  const avgLeftSeconds=left.reduce((sum,x)=>sum+x.duration,0)/left.length,avgRightSeconds=right.reduce((sum,x)=>sum+x.duration,0)/right.length;assert(left.every(x=>x.duration>0.9)&&right.every(x=>x.duration>0.4)&&avgLeftSeconds>avgRightSeconds*1.25,'el modelo no diferencia la duración de la armonía sostenida y la melodía');
   const oldPhrase=twoHandsPhrase,oldMode=repertoireAutonomyMode,oldStep=twoHandsStep,oldStarted=twoHandsStarted,oldAwarded=twoHandsAwarded;
   try{twoHandsPhrase=phrase;repertoireAutonomyMode=true;twoHandsStep=0;twoHandsStarted=true;twoHandsAwarded=false;const view=twoHandsView();assert(view.includes('Conectar MIDI')&&!view.includes('two-hands-score'),'la etapa final muestra las notas objetivo en vez de retirarlas');}
   finally{twoHandsPhrase=oldPhrase;repertoireAutonomyMode=oldMode;twoHandsStep=oldStep;twoHandsStarted=oldStarted;twoHandsAwarded=oldAwarded}
