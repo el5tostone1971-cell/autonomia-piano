@@ -958,21 +958,29 @@
  
  // Point 3: when an external MIDI output is selected, playback sends an immediate note-on and a timed note-off.
  try{
-  const previousOutput=midiOutput,sent=[];
-  midiOutput={id:'test-midi-output',send:(message,when)=>sent.push({message:Array.from(message),when})};
-  const midiTestStartedAt=performance.now();tone(60,.25);
-  assert(sent.length===1,'la reproducción no envió el note-on inmediato al piano MIDI');
-  assert(sent[0].message.join(',')==='144,60,90','el piano no recibió Do central con note-on');
-  assert(midiOutputNoteOffTimers.size===1,'no se registró la liberación temporizada de la nota');
-  await new Promise(resolve=>setTimeout(resolve,700));
-  assert(sent.length===2,'la reproducción no envió el note-off al finalizar la duración');
-  assert(sent[1].message.join(',')==='128,60,0','el piano no recibió note-off para liberar la tecla');
-  assert(midiOutputNoteOffTimers.size===0,'el temporizador de note-off no se limpió tras ejecutarse');
-  midiOutput=previousOutput;
-  pass('MIDI · salida al piano físico','la reproducción envía note-on inmediato y note-off temporizado al dispositivo elegido');
- }catch(e){fail('MIDI · salida al piano físico',e);midiOutput=null}
-
-
+  const previousOutput=midiOutput,sent=[],note=126,outputId='test-midi-output-isolated',key=outputId+':0:'+note;
+  midiOutput={id:outputId,send:(message,when)=>sent.push({message:Array.from(message),when})};
+  try{
+   tone(note,.25);
+   const noteMessages=()=>sent.filter(x=>x.message[1]===note);
+   assert(noteMessages().length===1,'la reproducción no envió el note-on inmediato al piano MIDI');
+   assert(noteMessages()[0].message.join(',')==='144,126,90','el piano no recibió el note-on de prueba');
+   assert(midiOutputNoteOffTimers.has(key),'no se registró la liberación temporizada de la nota');
+   await new Promise(resolve=>{
+    const deadline=performance.now()+1500;
+    const poll=()=>{if(noteMessages().some(x=>x.message[0]===128)||performance.now()>=deadline)resolve();else setTimeout(poll,25)};
+    poll();
+   });
+   assert(noteMessages().length===2,'la reproducción no envió el note-off al finalizar la duración');
+   assert(noteMessages()[1].message.join(',')==='128,126,0','el piano no recibió note-off para liberar la tecla');
+   assert(!midiOutputNoteOffTimers.has(key),'el temporizador de note-off no se limpió tras ejecutarse');
+   pass('MIDI · salida al piano físico','la reproducción envía note-on inmediato y note-off temporizado al dispositivo elegido');
+  }finally{
+   const pending=midiOutputNoteOffTimers.get(key);if(pending){clearTimeout(pending.timer);midiOutputNoteOffTimers.delete(key)}
+   midiOutput=previousOutput;
+  }
+ }catch(e){fail('MIDI · salida al piano físico',e)}
+ 
  // Point 3: scheduled note sequences must be cancellable, silent after stop and cancelled on navigation.
  try{
   const previousOutput=midiOutput,sent=[];
