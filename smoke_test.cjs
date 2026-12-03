@@ -493,7 +493,7 @@ const assert = require('node:assert/strict');
       const autonomous=document.getElementById('courseTwoHandsGuide');
       const autonomousMode=autonomous?.dataset.supportMode,autonomousHidden=autonomous?.classList.contains('hidden');
       state=original;state.day=oldDay;saveState();
-      return {guideMode,guideHidden,guideHasDetails:guideText.includes('Izquierda:')&&guideText.includes('Derecha:'),reducedMode,reducedMarks,memoryMode,memoryMarks,autonomousMode,autonomousHidden};
+      return {guideMode,guideHidden,guideHasDetails:/Izquierda:|Esquerda:/i.test(guideText)&&/Derecha:|Direita:/i.test(guideText),reducedMode,reducedMarks,memoryMode,memoryMarks,autonomousMode,autonomousHidden};
     });
     assert.deepEqual(progressiveHelpAudit,{guideMode:'guide',guideHidden:false,guideHasDetails:true,reducedMode:'reduced',reducedMarks:3,memoryMode:'memory',memoryMarks:8,autonomousMode:'autonomous',autonomousHidden:true},'La guía de coordinación no reduce las pistas gradualmente según la competencia más débil');
 
