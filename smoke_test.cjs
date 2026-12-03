@@ -460,7 +460,7 @@ const assert = require('node:assert/strict');
       state.lessons={};openLesson('l14');
       const pulseRendered=!!document.getElementById('pulseCourseCount');
       const pulsePrompt=document.getElementById('main')?.innerText||'';
-      const pulseStructureValid=pulseCourseBeatSlots.length===8 && /ocho pulsos, ocho ataques/i.test(pulsePrompt) && /ocho pulsos de preparación/i.test(pulsePrompt);
+      const pulseStructureValid=pulseCourseBeatSlots.length===8 && /ocho pulsos, ocho ataques|oito pulsações, oito ataques/i.test(pulsePrompt) && /ocho pulsos de preparación|oito batidas de preparação/i.test(pulsePrompt);
       pulseCourseStartedAt=1000;pulseCourseTimes=pulseCourseBeatSlots.slice(0,7).map(i=>1000+i*600);pulseCourseArmed=true;checkPulseCourse();
       const pulseRejectsSeven=!state.lessons.l14;
       pulseCourseTimes=pulseCourseBeatSlots.map(i=>1000+i*600);pulseCourseArmed=true;checkPulseCourse();
