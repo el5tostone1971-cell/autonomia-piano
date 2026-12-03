@@ -473,7 +473,7 @@ const assert = require('node:assert/strict');
       return {mapped,orientationRendered,orientationPassed,pulseRendered,pulseStructureValid,pulseRejectsSeven,pulsePassed,echoRendered,echoPassed};
     });
     assert.deepEqual(beginnerSkillsAudit.mapped,[true,true,true],'Faltan motores específicos para los días 13–15');
-    assert.deepEqual({orientationRendered:beginnerSkillsAudit.orientationRendered,orientationPassed:beginnerSkillsAudit.orientationPassed,pulseRendered:beginnerSkillsAudit.pulseRendered,pulsePassed:beginnerSkillsAudit.pulsePassed,echoRendered:beginnerSkillsAudit.echoRendered,echoPassed:beginnerSkillsAudit.echoPassed},{orientationRendered:true,orientationPassed:true,pulseRendered:true,pulseStructureValid:true,pulseRejectsSeven:true,pulsePassed:true,echoRendered:true,echoPassed:true},'Una de las actividades de orientación, pulso u oído no se renderiza o no evalúa su habilidad');
+    assert.deepEqual({orientationRendered:beginnerSkillsAudit.orientationRendered,orientationPassed:beginnerSkillsAudit.orientationPassed,pulseRendered:beginnerSkillsAudit.pulseRendered,pulseStructureValid:beginnerSkillsAudit.pulseStructureValid,pulseRejectsSeven:beginnerSkillsAudit.pulseRejectsSeven,pulsePassed:beginnerSkillsAudit.pulsePassed,echoRendered:beginnerSkillsAudit.echoRendered,echoPassed:beginnerSkillsAudit.echoPassed},{orientationRendered:true,orientationPassed:true,pulseRendered:true,pulseStructureValid:true,pulseRejectsSeven:true,pulsePassed:true,echoRendered:true,echoPassed:true},'Una de las actividades de orientación, pulso u oído no se renderiza o no evalúa su habilidad');
 
     // Las lecciones 61–75 deben usar el motor real de simultaneidad, pulso y duración MIDI.
     const courseTwoHandsAudit = await page.evaluate(() => {
