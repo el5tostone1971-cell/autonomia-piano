@@ -459,17 +459,85 @@ const assert = require('node:assert/strict');
       const orientationPassed=!!state.lessons.l13;
       state.lessons={};openLesson('l14');
       const pulseRendered=!!document.getElementById('pulseCourseCount');
-      pulseCourseStartedAt=1000;pulseCourseTimes=pulseCourseBeatSlots.map(i=>1000+i*600);pulseCourseArmed=true;checkPulseCourse();
+      const pulsePrompt=document.getElementById('main')?.innerText||'';
+      const pulseStructureValid=pulseCourseBeatSlots.length===8 && /ocho pulsos, ocho ataques|oito pulsações, oito ataques/i.test(pulsePrompt) && /ocho pulsos de preparación|oito batidas de preparação/i.test(pulsePrompt);
+      pulseCourseStartedAt=1000;pulseCourseTimes=pulseCourseBeatSlots.slice(0,7).map(i=>1000+i*600);pulseCourseArmed=true;checkPulseCourse();
+      const pulseRejectsSeven=!state.lessons.l14;
+      pulseCourseTimes=pulseCourseBeatSlots.map(i=>1000+i*600);pulseCourseArmed=true;checkPulseCourse();
       const pulsePassed=!!state.lessons.l14;
       state.lessons={};openLesson('l15');
       const echoRendered=!!document.getElementById('echoCourseInput');
       echoCourseContour='up';echoCourseExpected=[60,62,64,67];checkEchoCourseContour('up');echoCourseInput=[60,62,64,67];checkEchoCourse();
       const echoPassed=!!state.lessons.l15;
       state=original;state.day=oldDay;saveState();
-      return {mapped,orientationRendered,orientationPassed,pulseRendered,pulsePassed,echoRendered,echoPassed};
+      return {mapped,orientationRendered,orientationPassed,pulseRendered,pulseStructureValid,pulseRejectsSeven,pulsePassed,echoRendered,echoPassed};
     });
     assert.deepEqual(beginnerSkillsAudit.mapped,[true,true,true],'Faltan motores específicos para los días 13–15');
-    assert.deepEqual({orientationRendered:beginnerSkillsAudit.orientationRendered,orientationPassed:beginnerSkillsAudit.orientationPassed,pulseRendered:beginnerSkillsAudit.pulseRendered,pulsePassed:beginnerSkillsAudit.pulsePassed,echoRendered:beginnerSkillsAudit.echoRendered,echoPassed:beginnerSkillsAudit.echoPassed},{orientationRendered:true,orientationPassed:true,pulseRendered:true,pulsePassed:true,echoRendered:true,echoPassed:true},'Una de las actividades de orientación, pulso u oído no se renderiza o no evalúa su habilidad');
+    assert.deepEqual({orientationRendered:beginnerSkillsAudit.orientationRendered,orientationPassed:beginnerSkillsAudit.orientationPassed,pulseRendered:beginnerSkillsAudit.pulseRendered,pulseStructureValid:beginnerSkillsAudit.pulseStructureValid,pulseRejectsSeven:beginnerSkillsAudit.pulseRejectsSeven,pulsePassed:beginnerSkillsAudit.pulsePassed,echoRendered:beginnerSkillsAudit.echoRendered,echoPassed:beginnerSkillsAudit.echoPassed},{orientationRendered:true,orientationPassed:true,pulseRendered:true,pulseStructureValid:true,pulseRejectsSeven:true,pulsePassed:true,echoRendered:true,echoPassed:true},'Una de las actividades de orientación, pulso u oído no se renderiza o no evalúa su habilidad');
+
+    // Las lecciones 61–75 deben usar el motor real de simultaneidad, pulso y duración MIDI.
+    const courseTwoHandsAudit = await page.evaluate(() => {
+      const original=clone(state),oldDay=state.day;
+      state.day=90;state.skills=Object.fromEntries(MOTOR11_SKILLS.map(key=>[key,10]));
+      openLesson('l61');
+      const rendered=twoHandsPhrase?.id==='course-l61'&&!!document.getElementById('twoHandsCount');
+      const requiresMIDI=/120 ms/.test(document.getElementById('main')?.innerText||'')&&/note-on\/note-off|press|solt/i.test(document.getElementById('main')?.innerText||'');
+      startTwoHands();
+      const p=twoHandsPhrase,beatMs=60000/(p.tempo||72);
+      p.events.forEach((event,i)=>{
+        const previous=i>0?p.events[i-1]:null,leftNeeded=!previous||previous.left.join(',')!==event.left.join(',');
+        const targets=(leftNeeded?event.left:[]).concat(event.right);
+        const at=1000+i*beatMs;
+        targets.forEach(note=>registerTwoHandsNote(note,at,'midi'));
+        targets.forEach(note=>{
+          const hand=leftNeeded&&event.left.includes(note)?'left':'right';
+          registerTwoHandsMidiOff(note,twoHandsExpectedHoldMs(p,hand,i));
+        });
+      });
+      const timingSamples=twoHandsTimes.length===p.events.length;
+      const leftSamples=twoHandsDurationSamples.left.length,rightSamples=twoHandsDurationSamples.right.length;
+      checkTwoHands();
+      const completed=!!state.lessons.l61;
+      state=original;state.day=oldDay;saveState();
+      return {rendered,requiresMIDI,timingSamples,leftSamples,rightSamples,completed};
+    });
+    assert.deepEqual(courseTwoHandsAudit,{rendered:true,requiresMIDI:true,timingSamples:true,leftSamples:3,rightSamples:6,completed:true},'La lección de dos manos no utiliza o no acredita el motor de simultaneidad y duración');
+
+    // La retirada de ayudas en coordinación debe cambiar realmente el contenido visible.
+    const progressiveHelpAudit = await page.evaluate(() => {
+      const original=clone(state),oldDay=state.day,oldCourseLesson=courseTwoHandsLessonData,oldCourseHelp=courseTwoHandsAssistance,oldPhrase=twoHandsPhrase;
+      state.day=90;
+      const setFloor=value=>{state.skills=Object.fromEntries(MOTOR11_SKILLS.map(key=>[key,value]));};
+      setFloor(10);openLesson('l61');
+      const guide=document.getElementById('courseTwoHandsGuide');
+      const guideMode=guide?.dataset.supportMode,guideHidden=guide?.classList.contains('hidden'),guideText=guide?.innerText||'';
+      setFloor(45);openLesson('l61');
+      const reduced=document.getElementById('courseTwoHandsGuide');
+      const reducedMode=reduced?.dataset.supportMode,reducedMarks=(reduced?.innerText.match(/\?/g)||[]).length;
+      setFloor(60);openLesson('l61');
+      const memory=document.getElementById('courseTwoHandsGuide');
+      const memoryMode=memory?.dataset.supportMode,memoryMarks=(memory?.innerText.match(/\?/g)||[]).length;
+      setFloor(80);openLesson('l61');
+      const autonomous=document.getElementById('courseTwoHandsGuide');
+      const autonomousMode=autonomous?.dataset.supportMode,autonomousHidden=autonomous?.classList.contains('hidden');
+      state=original;state.day=oldDay;courseTwoHandsLessonData=oldCourseLesson;courseTwoHandsAssistance=oldCourseHelp;twoHandsPhrase=oldPhrase;saveState();
+      return {guideMode,guideHidden,guideHasDetails:/Izquierda:|Esquerda:/i.test(guideText)&&/Derecha:|Direita:/i.test(guideText),reducedMode,reducedMarks,memoryMode,memoryMarks,autonomousMode,autonomousHidden};
+    });
+    assert.deepEqual(progressiveHelpAudit,{guideMode:'guide',guideHidden:false,guideHasDetails:true,reducedMode:'reduced',reducedMarks:3,memoryMode:'memory',memoryMarks:8,autonomousMode:'autonomous',autonomousHidden:true},'La guía de coordinación no reduce las pistas gradualmente según la competencia más débil');
+    const courseCriteriaAudit = await page.evaluate(() => {
+      const original=clone(state),oldDay=state.day,oldLang=pianoLanguage,oldLesson=courseTwoHandsLessonData,oldHelp=courseTwoHandsAssistance,oldPhrase=twoHandsPhrase,oldCurrent=currentLessonId;
+      state.day=90;
+      pianoLanguage='es';openLesson('l61');
+      const es=document.getElementById('main')?.innerText||'';
+      pianoLanguage='pt';openLesson('l61');
+      const pt=document.getElementById('main')?.innerText||'';
+      const esCriteriaValid=/Criterio de aprobación/i.test(es)&&/120 ms/i.test(es)&&/duración independiente/i.test(es)&&/MIDI/i.test(es);
+      const ptCriteriaValid=/Critério de aprovação/i.test(pt)&&/120 ms/i.test(pt)&&/duração independente/i.test(pt)&&/MIDI/i.test(pt);
+      state=original;state.day=oldDay;pianoLanguage=oldLang;courseTwoHandsLessonData=oldLesson;courseTwoHandsAssistance=oldHelp;twoHandsPhrase=oldPhrase;currentLessonId=oldCurrent;saveState();
+      return {esCriteriaValid,ptCriteriaValid};
+    });
+    assert.deepEqual(courseCriteriaAudit,{esCriteriaValid:true,ptCriteriaValid:true},'Las lecciones de dos manos no declaran su criterio real de aprobación en ES/PT');
+
 
     assert.deepEqual(lessonAudit.results.filter(x => x.spanishLeak), [], 'Hay instrucciones en español al recorrer lecciones en portugués: ' + JSON.stringify(lessonAudit.results.filter(x => x.spanishLeak)));
     assert.deepEqual(lessonAudit.results.filter(x => !x.guideValid || x.guideSpanishLeak), [], 'Hay guías pedagógicas ausentes o incompletas en portugués: ' + JSON.stringify(lessonAudit.results.filter(x => !x.guideValid || x.guideSpanishLeak)));
