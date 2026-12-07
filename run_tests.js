@@ -641,6 +641,12 @@
   bandPracticeResults=[{played:60,expected:60,correct:true,rhythmOk:true},{played:62,expected:62,correct:true,rhythmOk:true}];
   markRepertoireMilestone('autonomy');assert(state.repertoireProgress.rp1===100,'autonomía no completó el 100%');
   pass('Repertorio · recuperación de las cuatro etapas','guía, partitura, memoria y autonomía guardan 25/50/75/100%');
+  const expressive=Array.from([42,48,62,78,92,76,58,40],(velocity,step)=>({step,velocity}));
+  const flat=Array.from([70,72,71,70,71,72,70,71],(velocity,step)=>({step,velocity}));
+  assert(evaluateRepertoireDynamics(expressive,8).passed,'no reconoció una frase que crece hacia el centro y cierra suave');
+  assert(!evaluateRepertoireDynamics(flat,8).passed,'aprobó una interpretación sin contraste dinámico');
+  assert(!evaluateRepertoireDynamics(expressive.slice(0,7),8).complete,'aceptó una medición dinámica incompleta');
+  pass('Repertorio · interpretación expresiva','mide intensidad MIDI y exige crescendo central con cierre suave');
  }catch(e){fail('Repertorio · recuperación de las cuatro etapas',e);if(typeof window.stopRepertoirePractice==='function')window.stopRepertoirePractice();else if(typeof window.stopBackingTrack==='function')window.stopBackingTrack();}
 
  // Point 3: band practice records errors, preserves the full backing duration and closes at the scheduled end.
