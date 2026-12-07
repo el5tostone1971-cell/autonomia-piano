@@ -600,6 +600,8 @@
    assert(state.god.finalExam.currentLessonId===task.id,'el examen no avanzó a '+task.id);
    completeCore(task.id);
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
+   assert(state.god.finalExam.passed[task.id].attempt===1&&state.god.finalExam.passed[task.id].verifiedAt,'la etapa no guardó fecha y número del intento actual: '+task.id);
+   assert(state.god.finalExam.passed[task.id].result?.completedAt===state.god.finalExam.passed[task.id].verifiedAt,'el examen guardó evidencia antigua o no vinculada al intento actual: '+task.id);
   }
   assert(state.god.finalExam.completed&&!state.god.finalExam.running,'el examen no cerró como aprobado');
   assert(state.skills.autonomy===10,'el examen integral aprobado no acreditó autonomía independiente dentro del límite de evidencia');
