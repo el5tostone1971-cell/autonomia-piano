@@ -600,6 +600,8 @@
    assert(state.god.finalExam.currentLessonId===task.id,'el examen no avanzó a '+task.id);
    completeCore(task.id);
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
+   assert(state.god.finalExam.passed[task.id].attempt===1&&state.god.finalExam.passed[task.id].verifiedAt,'la etapa no guardó fecha y número del intento actual: '+task.id);
+   assert(Number.isFinite(Date.parse(state.god.finalExam.passed[task.id].result?.completedAt))&&Date.parse(state.god.finalExam.passed[task.id].result.completedAt)<=Date.parse(state.god.finalExam.passed[task.id].verifiedAt)&&Date.parse(state.god.finalExam.passed[task.id].verifiedAt)-Date.parse(state.god.finalExam.passed[task.id].result.completedAt)<5000,'el examen guardó evidencia antigua o no vinculada al intento actual: '+task.id);
   }
   assert(state.god.finalExam.completed&&!state.god.finalExam.running,'el examen no cerró como aprobado');
   assert(state.skills.autonomy===10,'el examen integral aprobado no acreditó autonomía independiente dentro del límite de evidencia');
@@ -639,6 +641,12 @@
   bandPracticeResults=[{played:60,expected:60,correct:true,rhythmOk:true},{played:62,expected:62,correct:true,rhythmOk:true}];
   markRepertoireMilestone('autonomy');assert(state.repertoireProgress.rp1===100,'autonomía no completó el 100%');
   pass('Repertorio · recuperación de las cuatro etapas','guía, partitura, memoria y autonomía guardan 25/50/75/100%');
+  const expressive=Array.from([42,48,62,78,92,76,58,40],(velocity,step)=>({step,velocity}));
+  const flat=Array.from([70,72,71,70,71,72,70,71],(velocity,step)=>({step,velocity}));
+  assert(evaluateRepertoireDynamics(expressive,8).passed,'no reconoció una frase que crece hacia el centro y cierra suave');
+  assert(!evaluateRepertoireDynamics(flat,8).passed,'aprobó una interpretación sin contraste dinámico');
+  assert(!evaluateRepertoireDynamics(expressive.slice(0,7),8).complete,'aceptó una medición dinámica incompleta');
+  pass('Repertorio · interpretación expresiva','mide intensidad MIDI y exige crescendo central con cierre suave');
  }catch(e){fail('Repertorio · recuperación de las cuatro etapas',e);if(typeof window.stopRepertoirePractice==='function')window.stopRepertoirePractice();else if(typeof window.stopBackingTrack==='function')window.stopBackingTrack();}
 
  // Point 3: band practice records errors, preserves the full backing duration and closes at the scheduled end.
@@ -693,9 +701,9 @@
     assert(twoHandsStep===2&&state.repertoireSessions.rp1.mode==='autonomy'&&state.repertoireSessions.rp1.index===2,'el avance parcial de autonomía no se guardó al completar bloques');
     startRepertoireAutonomy();
     assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
-    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;const autonomyLeftCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),autonomyRightCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0),autonomyBeat=60000/twoHandsPhrase.tempo;twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array(autonomyRightCount).fill(autonomyBeat*.88)};
+    twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;const autonomyLeftCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),autonomyRightCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0),autonomyBeat=60000/twoHandsPhrase.tempo;twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array.from({length:autonomyRightCount},(_,step)=>({duration:autonomyBeat*.88,expectedMs:autonomyBeat*.88,step,velocity:Math.round(40+52*Math.sin(Math.PI*step/Math.max(1,autonomyRightCount-1)))}))};
     checkTwoHands();
-    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
+    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía: '+(document.getElementById('twoHandsMsg')?.textContent||'sin mensaje')+' · dinámica '+JSON.stringify(evaluateRepertoireDynamics(twoHandsDurationSamples.right,twoHandsPhrase.events.length))+' · izquierda '+twoHandsDurationSamples.left.length+' · derecha '+twoHandsDurationSamples.right.length);
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
     assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===piece.notes.length,'la prueba completa de ambas manos no quedó guardada');
     assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
