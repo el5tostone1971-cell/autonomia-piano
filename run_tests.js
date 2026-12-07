@@ -703,7 +703,7 @@
     assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
     twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;const autonomyLeftCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),autonomyRightCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0),autonomyBeat=60000/twoHandsPhrase.tempo;twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array.from({length:autonomyRightCount},(_,step)=>({duration:autonomyBeat*.88,expectedMs:autonomyBeat*.88,step,velocity:[42,48,62,78,92,76,58,40][step]||70}))};
     checkTwoHands();
-    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
+    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía: '+(document.getElementById('twoHandsMsg')?.textContent||'sin mensaje')+' · dinámica '+JSON.stringify(evaluateRepertoireDynamics(twoHandsDurationSamples.right,twoHandsPhrase.events.length))+' · izquierda '+twoHandsDurationSamples.left.length+' · derecha '+twoHandsDurationSamples.right.length);
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
     assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===piece.notes.length,'la prueba completa de ambas manos no quedó guardada');
     assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
