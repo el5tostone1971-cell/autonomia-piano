@@ -485,7 +485,8 @@ function startAdaptive(id){const r=adaptiveRecommendation();if(!r||r.l.id!==id)r
 function completeCore(id){
  const l=LESSONS.find(x=>x.id===id); if(!l)return false;
  const first=!state.lessons[id];
- if(first){state.lessonResults=state.lessonResults||{};state.lessonResults[id]=captureLessonResult(id);}
+ const examAttemptActive=!!(state.god?.finalExam?.running&&state.god.finalExam.currentLessonId===id);
+ if(first||examAttemptActive){state.lessonResults=state.lessonResults||{};state.lessonResults[id]=captureLessonResult(id);}
  if(state.lessonDrafts?.[id])delete state.lessonDrafts[id];
  const isAdaptive=adaptiveRunActive&&adaptiveLessonId===id;
  if(first){state.lessons[id]=true;award(l.xp,null,0);if(l.inc>0&&l.skill)awardUniqueSkillEvidence('courseLesson',id,{[l.skill]:l.inc});adaptiveRunActive=false;adaptiveLessonId=null;if(!isAdaptive&&l.day>=state.day){state.day=Math.min(90,Math.max(state.day,l.day+1));}else state.diagnostics=state.diagnostics||{last:'',counts:{},history:[],adaptiveRuns:0,adaptiveLast:''};state.diagnostics.history=state.diagnostics.history||[];state.diagnostics.history.push({date:new Date().toLocaleDateString('es-AR'),label:l.title||id,ok:true,day:state.day,adaptive:!!isAdaptive});if(state.diagnostics.history.length>30)state.diagnostics.history.shift();saveState();}
@@ -2724,7 +2725,8 @@ function continueFinalExam(){
 }
 function recordFinalExamLesson(id){
  const e=getFinalExamState();if(!e.running||e.currentLessonId!==id)return false;
- e.passed[id]={at:new Date().toISOString(),result:state.lessonResults?.[id]||null};
+ const verifiedAt=new Date().toISOString();
+ e.passed[id]={at:verifiedAt,verifiedAt,attempt:Number(e.attempts)||1,result:clone(state.lessonResults?.[id]||captureLessonResult(id))};
  const next=FINAL_EXAM_TASKS.find(t=>!e.passed[t.id]);
  if(next)e.currentLessonId=next.id;
  else{e.running=false;e.completed=true;e.currentLessonId=null;e.completedAt=new Date().toISOString();awardUniqueSkillEvidence('finalExam','attempt-'+(Number(e.attempts)||1),{autonomy:15})}
