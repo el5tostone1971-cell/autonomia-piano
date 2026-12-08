@@ -694,6 +694,10 @@
     startRepertoireAutonomy();
     assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
     twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;const autonomyLeftCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),autonomyRightCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0),autonomyBeat=60000/twoHandsPhrase.tempo;twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array(autonomyRightCount).fill(autonomyBeat*.88)};
+    checkTwoHands();assert(!state.repertoireMilestones.rp1?.autonomy,'la autonomía se acreditó sin medir la intensidad MIDI');
+    const dynamicSamples=mode=>Array.from({length:autonomyRightCount},(_,step)=>({duration:autonomyBeat*.88,expectedMs:autonomyBeat*.88,step,velocity:mode==='flat'?55:step<Math.ceil(autonomyRightCount*.2)?42:step>=autonomyRightCount-Math.ceil(autonomyRightCount*.2)?42:step>=Math.floor(autonomyRightCount*.4)&&step<Math.ceil(autonomyRightCount*.6)?94:65}));
+    twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:dynamicSamples('flat')};checkTwoHands();assert(!state.repertoireMilestones.rp1?.autonomy,'la autonomía aceptó una interpretación sin contraste dinámico');
+    twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:dynamicSamples('expressive')};
     checkTwoHands();
     assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
@@ -705,7 +709,7 @@
   const lockedState=clone(defaultState);state=lockedState;state.repertoireMilestones={};state.repertoireProgress={};repertoirePiece=repertoireLibrary[0];state.repertoireMilestones.rp1={learn:true,read:true};startRepertoireAutonomy();
   assert(!repertoireAutonomyMode,'la autonomía se habilitó antes de completar las tres primeras etapas');
   state=savedState;repertoirePiece=savedPiece;repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;saveState();
-  pass('Bloque 4 · autonomía a dos manos','cuatro etapas, pieza completa sin pistas, armonía izquierda creciente por nivel, ritmo proporcional y desbloqueo secuencial');
+  pass('Bloque 4 · autonomía a dos manos','cuatro etapas, pieza completa sin pistas, armonía izquierda creciente por nivel, ritmo proporcional, dinámica MIDI suave-crescendo-cierre suave y desbloqueo secuencial');
  }catch(e){fail('Bloque 4 · autonomía a dos manos',e);repertoireAutonomyMode=false;twoHandsStarted=false;twoHandsAwarded=false;(typeof window.stopBackingTrack==='function'&&window.stopBackingTrack())}
  // Block 3 · MIDI input/output must preserve the exact incoming pitch.
  try{
