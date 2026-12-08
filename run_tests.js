@@ -577,14 +577,14 @@
   pass('Motor 11 · cobertura de ocho competencias','las nueve competencias tienen fuente de evidencia; la más débil gobierna la retirada de ayudas');
  }catch(e){fail('Motor 11 · cobertura de ocho competencias',e)}
 
- // Final autonomy exam: nine practical stages must be demonstrated again and persist as one attempt.
+ // Final autonomy exam: ten practical stages must be demonstrated again and persist as one attempt.
  const finalExamPreviousLanguage=pianoLanguage;
  try{
   pianoLanguage='es';
   state=normalizeState(clone(defaultState));state.day=90;state.lessons=Object.fromEntries(LESSONS.map(l=>[l.id,true]));state.xp=123;
   state.god.finalExam={running:false,completed:false,passed:{},currentLessonId:null,startedAt:null,completedAt:null,updatedAt:'',attempts:0};
-  assert(FINAL_EXAM_TASKS.length===9,'el examen no contiene nueve competencias prácticas');
-  assert(FINAL_EXAM_TASKS.every(t=>LESSONS.some(l=>l.id===t.id)),'el examen referencia una lección inexistente');
+  assert(FINAL_EXAM_TASKS.length===10,'el examen no contiene diez competencias prácticas');
+  assert(FINAL_EXAM_TASKS.every(t=>t.id==='unknown-piece'||LESSONS.some(l=>l.id===t.id)),'el examen referencia una lección inexistente');
   delete state.lessons.l90;
   const incompleteCourseExam=finalExamView();
   assert(incompleteCourseExam.includes('Completá las 90 lecciones del recorrido'),'el examen no exige aprobar las 90 lecciones completas');
@@ -598,15 +598,16 @@
    const task=FINAL_EXAM_TASKS[i];
    if(i>0)continueFinalExam();
    assert(state.god.finalExam.currentLessonId===task.id,'el examen no avanzó a '+task.id);
-   completeCore(task.id);
+   if(task.id==='unknown-piece'){assert(finalUnknownPieceMode&&window._finalUnknownScore?.notes?.length===twoHandsPhrase.events.length,'no generó una partitura desconocida para la última etapa');recordFinalExamLesson('unknown-piece');finalUnknownPieceMode=false}
+   else completeCore(task.id);
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
   }
   assert(state.god.finalExam.completed&&!state.god.finalExam.running,'el examen no cerró como aprobado');
   assert(state.skills.autonomy===10,'el examen integral aprobado no acreditó autonomía independiente dentro del límite de evidencia');
   assert(state.god.skillEvidenceLog.some(item=>item.category==='finalExam'&&item.skills.autonomy===10),'la autonomía no quedó respaldada por evidencia del examen final');
-  assert(Object.keys(state.god.finalExam.passed).length===9,'el resultado final no contiene las nueve etapas');
+  assert(Object.keys(state.god.finalExam.passed).length===10,'el resultado final no contiene las nueve etapas');
   assert(state.xp===123,'repetir las lecciones del examen otorgó XP duplicada');
-  assert(finalExamView().includes('9/9'),'la pantalla final no muestra el resultado completo');
+  assert(finalExamView().includes('10/10'),'la pantalla final no muestra el resultado completo');
   const examDayBeforeLocaleAudit=state.day;
   state.day=89;pianoLanguage='pt';
   const lockedExamPt=finalExamView();
@@ -614,11 +615,11 @@
   assert(/disabled/.test(lockedExamPt),'o botão do exame não fica desabilitado em português antes do dia 90');
   state.day=90;
   const completedExamPt=finalExamView();
-  assert(completedExamPt.includes('Aprovado · 9 de 9 etapas concluídas.')&&completedExamPt.includes('Etapas do exame'),'o resultado final não está totalmente localizado em português');
+  assert(completedExamPt.includes('Aprovado · 10 de 10 etapas concluídas.')&&completedExamPt.includes('Etapas do exame'),'o resultado final não está totalmente localizado em português');
   assert(!completedExamPt.includes('Examen final de autonomía'),'a tela em português manteve o título em espanhol');
   state.day=examDayBeforeLocaleAudit;
   pianoLanguage=finalExamPreviousLanguage;
-  pass('Examen final de autonomía','nueve competencias demostradas, autonomía acreditada solo al aprobar las nueve etapas, avance secuencial y sin XP duplicada');
+  pass('Examen final de autonomía','diez etapas demostradas, incluida una pieza desconocida con ambas manos, avance secuencial y sin XP duplicada');
  }catch(e){pianoLanguage=finalExamPreviousLanguage;fail('Examen final de autonomía',e)}
  // Repertoire resume: all three stages recover their own index and the played notes.
  try{
