@@ -3241,7 +3241,7 @@ function theoryBuildChallenge(lesson){
   else if(/octava/.test(topic)){offsets=[0,12];label='octava'}
   else if(/escala/.test(topic)){offsets=minor?[0,2,3,5,7,8,10,12]:[0,2,4,5,7,9,11,12];kind='escala';label=minor?'escala menor':'escala mayor'}
   else if(/tono/.test(topic)){offsets=[0,2];label='tono'}
-  else if(/semitono/.test(topic)){offsets=[0,1];label='semitono'}
+  else if(/semitono/.test(topic)){offsets=[0,1];label='semitono'}else return null;
  }else if(index===0){offsets=[0,1];label='semitono'}
  else if(index===1){offsets=[0,2];label='tono'}
  else if(index===2||index===10){offsets=[0,4];label='tercera mayor'}
