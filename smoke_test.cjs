@@ -618,13 +618,24 @@ const assert = require('node:assert/strict');
       const theoryGate = !state.lessons.l46;
       answerChordTheory(0);
       [[60,64,67],[67,71,62],[69,60,64],[65,69,60]].forEach(chord => chord.forEach(note => registerChordNote(note)));
+      const sequence = chordSequence.slice();
       checkGenericChords('l46');
-      return { theoryGate, sequence: chordSequence.slice(), completed: !!state.lessons.l46, topics: CHORD_THEORY.length };
+      const buildStarted = !!window._chordBuildActive;
+      const buildTarget = window._chordBuildTarget;
+      const buildNotes = {
+        C:[60,64,67], G:[67,71,74], Am:[69,72,76], F:[65,69,72],
+        D:[62,66,69], Em:[64,67,71], E:[64,68,71]
+      };
+      (buildNotes[buildTarget] || []).forEach(note => registerChordNote(note));
+      checkGenericChords('l46');
+      return { theoryGate, sequence, buildStarted, buildTarget, completed: !!state.lessons.l46, topics: CHORD_THEORY.length };
     });
     assert.equal(chordCourseAudit.theoryGate, true, 'La práctica de armonía se aprobó sin responder teoría');
     assert.deepEqual(chordCourseAudit.sequence, ['C','G','Am','F'], 'La detección de acordes no reconoció la progresión');
-    assert.equal(chordCourseAudit.completed, true, 'La progresión correcta no completó la lección');
-    assert.equal(chordCourseAudit.topics, 15, 'El nivel 4 no contiene 15 conceptos');
+    assert.equal(chordCourseAudit.buildStarted, true, 'La progresión correcta no habilitó la construcción independiente');
+    assert.ok(chordCourseAudit.buildTarget, 'No se seleccionó un acorde para la construcción independiente');
+    assert.equal(chordCourseAudit.completed, true, 'La construcción independiente correcta no completó la lección');
+    assert.equal(chordCourseAudit.topics, 15, 'El nivel 4 não contiene 15 conceptos');
 
 
 
