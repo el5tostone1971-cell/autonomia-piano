@@ -267,22 +267,28 @@ function makeGenericLessons(){
    const phrase=Array.from({length:seqLen},(_,i)=>SCALE[(i*([1,2,1,3][index%4]+index%3)+index)%7]);
    const common={id:'l'+d,day:d,title:p[0]+' · Día '+d,desc:p[1]+' Esta actividad aporta una evidencia concreta a la autonomía musical; el nivel combina lectura, oído, memoria, ritmo, coordinación y autocorrección.',skill:'autonomy',xp:40+Math.floor(index/3)*2,inc:0,seq:phrase,autonomyFocus:p[2],hide:true,level:phase};
    const route=[
-    {kind:'staffcourse',staffTheoryIndex:0,seq:['C','E','G','F']},
-    {kind:'echoCourse',seq:['C','E','G','E']},
-    {kind:'courseAuto',seq:['C','D','E','G','E']},
-    {kind:'generic',seq:['C','E','D','G','F','E']},
-    {kind:'staffcourse',staffTheoryIndex:6,seq:['C','D','F','A']},
-    {kind:'pulseCourse',seq:['C','D','E','G']},
-    {kind:'echoCourse',seq:['G','E','D','C']},
-    {kind:'courseTwoHands',seq:['C','D','E','G','A','G'],leftChordCycle:['C','F','G','C']},
-    {kind:'courseAuto',seq:['C','E','G','A','G','E']},
-    {kind:'generic',seq:['C','D','E','G','E','D','C']},
-    {kind:'generic',seq:['G','A','G','E','D','C']},
-    {kind:'staffcourse',staffTheoryIndex:12,seq:['D','F','A','G']},
-    {kind:'generic',seq:['C','E','G','A','G','E','C']},
-    {kind:'generic',seq:['C','D','F','E','G','E','C']},
-    {kind:'courseTwoHands',seq:['C','E','G','A','G','E','D','C'],leftChordCycle:['C','G','Am','F']}
+    {kind:'staffcourse',staffTheoryIndex:0},
+    {kind:'echoCourse'},
+    {kind:'courseAuto'},
+    {kind:'generic'},
+    {kind:'staffcourse',staffTheoryIndex:6},
+    {kind:'pulseCourse'},
+    {kind:'echoCourse'},
+    {kind:'courseTwoHands'},
+    {kind:'courseAuto'},
+    {kind:'generic'},
+    {kind:'generic'},
+    {kind:'staffcourse',staffTheoryIndex:12},
+    {kind:'generic'},
+    {kind:'generic'},
+    {kind:'courseTwoHands'}
    ][index];
+   // Cada alumno recibe una frase distinta por lección: el tipo pedagógico se conserva,
+   // pero el material musical ya no está resuelto de antemano en arrays fijos.
+   const seed=(d*7+index*11)%SCALE.length;
+   const generated=Array.from({length:5+index%5},(_,i)=>SCALE[(seed+i*([1,2,3,1,2][index%5])+Math.floor(i/3))%SCALE.length]);
+   route.seq=generated;
+   if(route.kind==='courseTwoHands')route.leftChordCycle=['C','Am','F','G'].map((_,i)=>['C','Am','F','G'][(i+index)%4]);
    Object.assign(common,route);
    GENERIC_LESSONS.push(common);continue;
   }
