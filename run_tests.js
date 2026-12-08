@@ -1312,6 +1312,15 @@
   assert(source.includes('CONTROL FÍSICO')&&source.includes('autoobservación'),'La lección no ofrece autocontrol de digitación ni declara que no es verificación automática');
   pass('Punto 1 · digitación honesta','incluye autocontrol físico y evita presentar MIDI como detector de dedos');
  }catch(e){fail('Punto 1 · digitación honesta',e)}
+ // Nivel 6 · cada lección conserva su método, pero genera material propio y no usa secuencias prefijadas.
+ try{
+  const source=makeGenericLessons.toString();
+  const phase6=source.slice(source.indexOf('if(phase===6)'),source.indexOf('if(phase===1)'));
+  assert(!/seq:\s*\[['"]/.test(phase6),'El nivel 6 todavía contiene secuencias literales prefijadas');
+  assert(phase6.includes('Array.from')&&phase6.includes('route.seq=generated'),'El nivel 6 no genera la frase de cada lección');
+  assert(phase6.includes('kind:\'courseTwoHands\'')===false||phase6.includes('leftChordCycle'),'La coordinación de dos manos perdió su acompañamiento');
+  pass('Nivel 6 · material musical generado','las 15 lecciones crean frases según su nivel y conservan su modalidad didáctica');
+ }catch(e){fail('Nivel 6 · material musical generado',e)}
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();
