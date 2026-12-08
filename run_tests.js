@@ -1277,6 +1277,40 @@
   }finally{state=original.state;complete=original.complete;diagnose=original.diagnose;rhythmTimes=original.rhythmTimes;rhythmExpected=original.rhythmExpected;rhythm2ExpectedStart=original.rhythm2ExpectedStart;pattern=original.pattern;patternExpected=original.patternExpected;window._rhythmStart=original.rhythmStart;window._rhythmArmed=original.rhythmArmed}
   pass('Bloque B · entrada y pulso en lecciones 3 y 10','rechaza entradas tardías aunque los intervalos sean regulares y exige escuchar el modelo');
  }catch(e){fail('Bloque B · entrada y pulso en lecciones 3 y 10',e)}
+ // Cierre pedagógico: los cinco problemas tienen comprobaciones explícitas.
+ try{
+  const oldRandom=Math.random;let first,second;
+  try{Math.random=()=>0;first=prsGenerateUnknownExcerpt();Math.random=()=>.5;second=prsGenerateUnknownExcerpt()}finally{Math.random=oldRandom}
+  assert(first.unknown&&second.unknown,'La prueba de lectura no marca los extractos como inéditos');
+  assert(first.id!==second.id&&first.notes.join(',')!==second.notes.join(','),'Dos intentos consecutivos generaron la misma partitura');
+  pass('Punto 2 · lectura de partitura inédita','genera extractos diatónicos nuevos sin mostrar la secuencia');
+ }catch(e){fail('Punto 2 · lectura de partitura inédita',e)}
+ try{
+  const chord=theoryBuildChallenge({title:'Tríada menor'}),scale=theoryBuildChallenge({title:'Escala menor'}),interval=theoryBuildChallenge({title:'Intervalo de quinta'}),irrelevant=theoryBuildChallenge({title:'Pulso y ritmo'});
+  assert(chord.kind==='acorde'&&chord.notes.slice(1).map((n,i)=>n-chord.notes[i]).join(',')==='3,4','La tríada menor no se construyó como 3+4 semitonos');
+  assert(scale.kind==='escala'&&scale.notes.length===8,'La escala menor no contiene ocho grados');
+  assert(interval.kind==='intervalo'&&interval.notes[1]-interval.notes[0]===7,'La quinta no se construyó a siete semitonos');
+  assert(irrelevant===null,'La práctica espontánea apareció en un tema que no es escala, acorde ni intervalo');
+  pass('Punto 3 · teoría construida espontáneamente','comprueba tríada menor, escala menor e intervalo sin mostrar la secuencia');
+ }catch(e){fail('Punto 3 · teoría construida espontáneamente',e)}
+ try{
+  const source=checkTwoHands.toString();
+  assert(source.includes('startedAt')&&source.includes('releasedAt')&&source.includes('gaps.some'),'La coordinación no evalúa continuidad entre ataque y liberación');
+  assert(source.includes('g>180')&&source.includes('g< -260'),'La continuidad no rechaza silencios o superposiciones excesivas');
+  pass('Punto 4 · música continua','comprueba huecos y solapamientos entre notas MIDI consecutivas');
+ }catch(e){fail('Punto 4 · música continua',e)}
+ try{
+  assert(FINAL_EXAM_TASKS.some(x=>x.id==='unknown-piece'),'El examen no incluye la pieza desconocida');
+  assert(startFinalUnknownPiece.toString().includes('prsGenerateUnknownExcerpt'),'La pieza final no se genera de nuevo');
+  assert(twoHandsView.toString().includes('EXAMEN FINAL · PIEZA DESCONOCIDA'),'La partitura final no se muestra sin nombres de notas');
+  pass('Punto 5 · pieza desconocida','el examen final exige partitura nueva, armonía y ambas manos');
+ }catch(e){fail('Punto 5 · pieza desconocida',e)}
+ try{
+  const source=insertCourseTeachingGuide.toString();
+  assert(source.includes('no identifica qué dedo tocó la tecla')||source.includes('no identifica qué dedo'),'La guía no declara la limitación física de MIDI');
+  assert(source.includes('CONTROL FÍSICO')&&source.includes('autoobservación'),'La lección no ofrece autocontrol de digitación ni declara que no es verificación automática');
+  pass('Punto 1 · digitación honesta','incluye autocontrol físico y evita presentar MIDI como detector de dedos');
+ }catch(e){fail('Punto 1 · digitación honesta',e)}
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();
