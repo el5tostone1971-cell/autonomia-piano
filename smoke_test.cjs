@@ -492,7 +492,7 @@ const assert = require('node:assert/strict');
         targets.forEach(note=>registerTwoHandsNote(note,at,'midi'));
         targets.forEach(note=>{
           const hand=leftNeeded&&event.left.includes(note)?'left':'right';
-          registerTwoHandsMidiOff(note,twoHandsExpectedHoldMs(p,hand,i));
+          registerTwoHandsMidiOff(note,twoHandsExpectedHoldMs(p,hand,i),at+twoHandsExpectedHoldMs(p,hand,i));
         });
       });
       const timingSamples=twoHandsTimes.length===p.events.length;
