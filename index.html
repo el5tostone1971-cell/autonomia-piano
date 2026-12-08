@@ -3231,7 +3231,29 @@ function answerTheoryCourse(choice){
 }
 function registerTheoryCoursePracticeNote(note){if(!theoryCoursePracticeActive||theoryCoursePracticePlayed.length>=theoryCoursePracticeExpected.length)return;theoryCoursePracticePlayed.push(note);const el=document.getElementById('theoryCoursePracticeInput');if(el)el.textContent=theoryCoursePracticePlayed.map(n=>localizedPianoNoteName(n)+(Math.floor(n/12)-1)).join(' · ');persistCurrentLessonDraft();}
 function clearTheoryCoursePractice(){theoryCoursePracticePlayed=[];const el=document.getElementById('theoryCoursePracticeInput');if(el)el.textContent='—';const msg=document.getElementById('theoryCoursePracticeFeedback');if(msg)msg.textContent=pianoTranslateText('Intento borrado. Volvé a tocar la secuencia.');persistCurrentLessonDraft();}
-function theoryBuildChallenge(lesson){const index=Number.isInteger(lesson?.theoryIndex)?lesson.theoryIndex:-1,topic=(THEORY_COURSE[index]?.topic||lesson?.title||'').toLowerCase(),root=60+Math.floor(Math.random()*12);let offsets=[0,1],kind='intervalo',label='semitono';if(index===0){offsets=[0,1];label='semitono'}else if(index===1){offsets=[0,2];label='tono'}else if(index===2||index===10){offsets=[0,4];label='tercera mayor'}else if([3,4,12,14].includes(index)){offsets=[0,2,4,5,7,9,11,12];kind='escala';label='escala mayor'}else if(index===5){offsets=[0,2,3,5,7,8,10,12];kind='escala';label='escala menor natural'}else if([6,7,8].includes(index)){offsets=[0,1];label=index===8?'pareja enarmónica':'alteración de semitono'}else if(index===9){offsets=[0,2];label='segunda mayor'}else if(index===11||index===13){offsets=[0,7];label=index===13?'tónica y dominante':'quinta justa'}else if(/acorde|tr[ií]ada|armon|inversi/.test(topic)){offsets=[0,4,7];kind='acorde';label='tríada mayor'}else if(/escala|mayor/.test(topic)){offsets=[0,2,4,5,7,9,11,12];kind='escala';label='escala mayor'}return {root,notes:offsets.map(x=>root+x),kind,label,topicIndex:index};}
+function theoryBuildChallenge(lesson){
+ const index=Number.isInteger(lesson?.theoryIndex)?lesson.theoryIndex:-1,topic=(THEORY_COURSE[index]?.topic||lesson?.title||'').toLowerCase(),root=60+Math.floor(Math.random()*12);let offsets=[0,1],kind='intervalo',label='semitono';
+ if(index<0){
+  const minor=/menor|minor/.test(topic),diminished=/disminuid/.test(topic);
+  if(/acorde|tr[ií]ada|armon|inversi/.test(topic)){offsets=diminished?[0,3,6]:minor?[0,3,7]:[0,4,7];kind='acorde';label=minor?'tríada menor':diminished?'tríada disminuida':'tríada mayor'}
+  else if(/quinta/.test(topic)){offsets=[0,7];label='quinta justa'}
+  else if(/tercera/.test(topic)){offsets=[0,minor?3:4];label=minor?'tercera menor':'tercera mayor'}
+  else if(/octava/.test(topic)){offsets=[0,12];label='octava'}
+  else if(/escala/.test(topic)){offsets=minor?[0,2,3,5,7,8,10,12]:[0,2,4,5,7,9,11,12];kind='escala';label=minor?'escala menor':'escala mayor'}
+  else if(/tono/.test(topic)){offsets=[0,2];label='tono'}
+  else if(/semitono/.test(topic)){offsets=[0,1];label='semitono'}
+ }else if(index===0){offsets=[0,1];label='semitono'}
+ else if(index===1){offsets=[0,2];label='tono'}
+ else if(index===2||index===10){offsets=[0,4];label='tercera mayor'}
+ else if([3,4,12,14].includes(index)){offsets=[0,2,4,5,7,9,11,12];kind='escala';label='escala mayor'}
+ else if(index===5){offsets=[0,2,3,5,7,8,10,12];kind='escala';label='escala menor natural'}
+ else if([6,7,8].includes(index)){offsets=[0,1];label=index===8?'pareja enarmónica':'alteración de semitono'}
+ else if(index===9){offsets=[0,2];label='segunda mayor'}
+ else if(index===11||index===13){offsets=[0,7];label=index===13?'tónica y dominante':'quinta justa'}
+ else if(/acorde|tr[ií]ada|armon|inversi/.test(topic)){offsets=[0,4,7];kind='acorde';label='tríada mayor'}
+ else if(/escala|mayor/.test(topic)){offsets=[0,2,4,5,7,9,11,12];kind='escala';label='escala mayor'}
+ return {root,notes:offsets.map(x=>root+x),kind,label,topicIndex:index};
+}
 function checkTheoryCoursePractice(){
  if(!theoryCoursePracticeActive)return;
  const msg=document.getElementById('theoryCoursePracticeFeedback');
