@@ -2726,9 +2726,10 @@ function continueFinalExam(){
  if(!next){e.running=false;e.completed=true;e.currentLessonId=null;e.completedAt=new Date().toISOString();e.updatedAt=e.completedAt;saveState();show('finalExam');return}
  e.currentLessonId=next.id;e.updatedAt=new Date().toISOString();saveState();openLesson(next.id);
 }
+function prsTransposeDiatonicMidi(n,shift){const white=[0,2,4,5,7,9,11],octave=Math.floor((n-60)/12),degree=white.indexOf(((n-60)%12+12)%12);if(degree<0)return n;const absolute=octave*7+degree+shift;return 60+Math.floor(absolute/7)*12+white[(absolute%7+7)%7]}
 function startFinalUnknownPiece(){
  const e=getFinalExamState();if(!e.running||e.currentLessonId!=='unknown-piece')return;
- const excerpt=prsGenerateUnknownExcerpt(),chords=[[48,52,55],[41,45,48],[43,47,50],[48,52,55]],labels=['C','F','G','C'];
+ const excerpt=prsGenerateUnknownExcerpt(),shift=excerpt.transposition||0,baseChords=[[48,52,55],[41,45,48],[43,47,50],[48,52,55]],chords=baseChords.map(chord=>chord.map(n=>prsTransposeDiatonicMidi(n,shift))),labels=[['C','F','G','C'],['Dm','G','Am','Dm'],['Em','Am','Bdim','Em'],['F','Bb','C','F'],['G','C','D','G'],['Am','Dm','Em','Am'],['Bdim','Em','F#dim','Bdim']][shift];
  const events=excerpt.notes.map((note,i)=>({left:chords[Math.floor(i/3)%4].slice(),right:[note],beat:i,duration:1}));
  finalUnknownPieceMode=true;repertoireAutonomyMode=false;courseTwoHandsLessonData=null;twoHandsPhrase={id:'final-unknown-'+Date.now(),label:'Pieza nueva · '+excerpt.level,tempo:excerpt.tempo,events};
  twoHandsStep=0;twoHandsWindow=[];twoHandsWindowStartedAt=null;twoHandsTimes=[];twoHandsDurationSamples={left:[],right:[]};twoHandsActiveMidiNotes=new Map();twoHandsStarted=false;twoHandsAwarded=false;
