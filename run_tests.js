@@ -1307,7 +1307,7 @@
  }catch(e){fail('Punto 5 · pieza desconocida',e)}
  try{
   const source=insertCourseTeachingGuide.toString();
-  assert(source.includes('no identifica qué dedo tocó la tecla')||source.includes('no identifica qué dedo'),'La guía no declara la limitación física de MIDI');
+  assert(source.includes('no puede detectar qué dedo físico')||source.includes('no identifica qué dedo'),'La guía no declara la limitación física de MIDI');
   assert(source.includes('CONTROL FÍSICO')&&source.includes('autoobservación'),'La lección no ofrece autocontrol de digitación ni declara que no es verificación automática');
   pass('Punto 1 · digitación honesta','incluye autocontrol físico y evita presentar MIDI como detector de dedos');
  }catch(e){fail('Punto 1 · digitación honesta',e)}
