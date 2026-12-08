@@ -598,7 +598,7 @@
    const task=FINAL_EXAM_TASKS[i];
    if(i>0)continueFinalExam();
    assert(state.god.finalExam.currentLessonId===task.id,'el examen no avanzó a '+task.id);
-   if(task.id==='unknown-piece'){assert(finalUnknownPieceMode&&window._finalUnknownScore?.notes?.length===twoHandsPhrase.events.length,'no generó una partitura desconocida para la última etapa');recordFinalExamLesson('unknown-piece');finalUnknownPieceMode=false}
+   if(task.id==='unknown-piece'){assert(finalUnknownPieceMode&&window._finalUnknownScore?.generated&&window._finalUnknownScore?.notes?.length===16&&window._finalUnknownScore?.chords?.length===4&&window._finalUnknownScore.notes.length===twoHandsPhrase.events.length,'no generó una pieza original de cuatro compases con armonía nueva para la última etapa');recordFinalExamLesson('unknown-piece');finalUnknownPieceMode=false}
    else completeCore(task.id);
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
   }
