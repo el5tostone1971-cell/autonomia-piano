@@ -92,7 +92,7 @@
           answerTheoryCourse(THEORY_COURSE[l.theoryIndex].a);assert(!state.lessons[l.id],'la teoría se completó sin práctica de teclado');const guided=theoryCoursePracticeExpected.slice();guided.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();assert(theoryCourseStage==='transfer'&&!state.lessons[l.id],'la lección se aprobó sin transferir el concepto a un ejemplo nuevo');const transfer=THEORY_COURSE_TRANSFER[l.theoryIndex];assert(transfer&&transfer.length>0&&transfer.join(',')!==guided.join(','),'el ejemplo de transferencia no es distinto al guiado');transfer.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();if(theoryCourseStage==='build'){const build=window._theoryBuildChallenge;assert(build&&build.notes.length>0,'no se generó una construcción independiente para el concepto');build.notes.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();}
         }else if(l.kind==='chordgeneric'){
           answerChordTheory(CHORD_THEORY[l.chordTheoryIndex].a);
-          chordSequence=l.targetChords.slice();checkGenericChords(l.id);
+          chordSequence=l.targetChords.slice();checkGenericChords(l.id);if(window._chordBuildActive){chordSequence=[window._chordBuildTarget];checkGenericChords(l.id);}
         }else if(l.kind==='courseTwoHands'){
           startCourseTwoHands();
           courseTwoHandsEvents.forEach(event=>event.left.concat(Array.isArray(event.right)?event.right:[event.right]).forEach(note=>registerCourseTwoHandsNote(note)));
