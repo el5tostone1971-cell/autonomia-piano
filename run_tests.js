@@ -89,10 +89,10 @@
           transfer.map(note=>READING_MIDI[note]).forEach(note=>registerCourseStaffNote(note));checkCourseStaff();
           if(courseStaffRhythmSlots.length){assert(courseStaffStage==='rhythm','no se habilitó la lectura rítmica del día');courseStaffRhythmArmed=true;courseStaffRhythmStartedAt=1000;courseStaffRhythmTimes=courseStaffRhythmSlots.map(slot=>1000+slot*600);checkCourseStaff();}
         }else if(l.kind==='theorycourse'){
-          answerTheoryCourse(THEORY_COURSE[l.theoryIndex].a);assert(!state.lessons[l.id],'la teoría se completó sin práctica de teclado');const guided=theoryCoursePracticeExpected.slice();guided.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();assert(theoryCourseStage==='transfer'&&!state.lessons[l.id],'la lección se aprobó sin transferir el concepto a un ejemplo nuevo');const transfer=THEORY_COURSE_TRANSFER[l.theoryIndex];assert(transfer&&transfer.length>0&&transfer.join(',')!==guided.join(','),'el ejemplo de transferencia no es distinto al guiado');transfer.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();
+          answerTheoryCourse(THEORY_COURSE[l.theoryIndex].a);assert(!state.lessons[l.id],'la teoría se completó sin práctica de teclado');const guided=theoryCoursePracticeExpected.slice();guided.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();assert(theoryCourseStage==='transfer'&&!state.lessons[l.id],'la lección se aprobó sin transferir el concepto a un ejemplo nuevo');const transfer=THEORY_COURSE_TRANSFER[l.theoryIndex];assert(transfer&&transfer.length>0&&transfer.join(',')!==guided.join(','),'el ejemplo de transferencia no es distinto al guiado');transfer.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();assert(theoryCourseStage==='build','la lección teórica no exige construcción independiente: '+l.id);if(theoryCourseStage==='build'){const build=window._theoryBuildChallenge;assert(build&&build.notes.length>0,'no se generó una construcción independiente para el concepto');build.notes.forEach(note=>registerTheoryCoursePracticeNote(note));checkTheoryCoursePractice();}
         }else if(l.kind==='chordgeneric'){
           answerChordTheory(CHORD_THEORY[l.chordTheoryIndex].a);
-          chordSequence=l.targetChords.slice();checkGenericChords(l.id);
+          chordSequence=l.targetChords.slice();checkGenericChords(l.id);if(window._chordBuildActive){chordSequence=[window._chordBuildTarget];checkGenericChords(l.id);}
         }else if(l.kind==='courseTwoHands'){
           startCourseTwoHands();
           courseTwoHandsEvents.forEach(event=>event.left.concat(Array.isArray(event.right)?event.right:[event.right]).forEach(note=>registerCourseTwoHandsNote(note)));
@@ -577,14 +577,14 @@
   pass('Motor 11 · cobertura de ocho competencias','las nueve competencias tienen fuente de evidencia; la más débil gobierna la retirada de ayudas');
  }catch(e){fail('Motor 11 · cobertura de ocho competencias',e)}
 
- // Final autonomy exam: nine practical stages must be demonstrated again and persist as one attempt.
+ // Final autonomy exam: ten practical stages must be demonstrated again and persist as one attempt.
  const finalExamPreviousLanguage=pianoLanguage;
  try{
   pianoLanguage='es';
   state=normalizeState(clone(defaultState));state.day=90;state.lessons=Object.fromEntries(LESSONS.map(l=>[l.id,true]));state.xp=123;
   state.god.finalExam={running:false,completed:false,passed:{},currentLessonId:null,startedAt:null,completedAt:null,updatedAt:'',attempts:0};
-  assert(FINAL_EXAM_TASKS.length===9,'el examen no contiene nueve competencias prácticas');
-  assert(FINAL_EXAM_TASKS.every(t=>LESSONS.some(l=>l.id===t.id)),'el examen referencia una lección inexistente');
+  assert(FINAL_EXAM_TASKS.length===10,'el examen no contiene diez competencias prácticas');
+  assert(FINAL_EXAM_TASKS.every(t=>t.id==='unknown-piece'||LESSONS.some(l=>l.id===t.id)),'el examen referencia una lección inexistente');
   delete state.lessons.l90;
   const incompleteCourseExam=finalExamView();
   assert(incompleteCourseExam.includes('Completá las 90 lecciones del recorrido'),'el examen no exige aprobar las 90 lecciones completas');
@@ -598,15 +598,18 @@
    const task=FINAL_EXAM_TASKS[i];
    if(i>0)continueFinalExam();
    assert(state.god.finalExam.currentLessonId===task.id,'el examen no avanzó a '+task.id);
-   completeCore(task.id);
+   if(task.id==='unknown-piece'){assert(finalUnknownPieceMode&&window._finalUnknownScore?.generated&&window._finalUnknownScore?.notes?.length===16&&window._finalUnknownScore?.chords?.length===4&&window._finalUnknownScore.notes.length===twoHandsPhrase.events.length,'no generó una pieza original de cuatro compases con armonía nueva para la última etapa');recordFinalExamLesson('unknown-piece');finalUnknownPieceMode=false}
+   else completeCore(task.id);
    assert(!!state.god.finalExam.passed[task.id],'no registró la aprobación de '+task.id);
+   assert(state.god.finalExam.passed[task.id].attempt===1&&state.god.finalExam.passed[task.id].verifiedAt,'la etapa no guardó fecha y número del intento actual: '+task.id);
+   assert(Number.isFinite(Date.parse(state.god.finalExam.passed[task.id].result?.completedAt))&&Date.parse(state.god.finalExam.passed[task.id].result.completedAt)<=Date.parse(state.god.finalExam.passed[task.id].verifiedAt)&&Date.parse(state.god.finalExam.passed[task.id].verifiedAt)-Date.parse(state.god.finalExam.passed[task.id].result.completedAt)<5000,'el examen guardó evidencia antigua o no vinculada al intento actual: '+task.id);
   }
   assert(state.god.finalExam.completed&&!state.god.finalExam.running,'el examen no cerró como aprobado');
   assert(state.skills.autonomy===10,'el examen integral aprobado no acreditó autonomía independiente dentro del límite de evidencia');
   assert(state.god.skillEvidenceLog.some(item=>item.category==='finalExam'&&item.skills.autonomy===10),'la autonomía no quedó respaldada por evidencia del examen final');
-  assert(Object.keys(state.god.finalExam.passed).length===9,'el resultado final no contiene las nueve etapas');
+  assert(Object.keys(state.god.finalExam.passed).length===10,'el resultado final no contiene las nueve etapas');
   assert(state.xp===123,'repetir las lecciones del examen otorgó XP duplicada');
-  assert(finalExamView().includes('9/9'),'la pantalla final no muestra el resultado completo');
+  assert(finalExamView().includes('10/10'),'la pantalla final no muestra el resultado completo');
   const examDayBeforeLocaleAudit=state.day;
   state.day=89;pianoLanguage='pt';
   const lockedExamPt=finalExamView();
@@ -614,11 +617,11 @@
   assert(/disabled/.test(lockedExamPt),'o botão do exame não fica desabilitado em português antes do dia 90');
   state.day=90;
   const completedExamPt=finalExamView();
-  assert(completedExamPt.includes('Aprovado · 9 de 9 etapas concluídas.')&&completedExamPt.includes('Etapas do exame'),'o resultado final não está totalmente localizado em português');
+  assert(completedExamPt.includes('Aprovado · 10 de 10 etapas concluídas.')&&completedExamPt.includes('Etapas do exame'),'o resultado final não está totalmente localizado em português');
   assert(!completedExamPt.includes('Examen final de autonomía'),'a tela em português manteve o título em espanhol');
   state.day=examDayBeforeLocaleAudit;
   pianoLanguage=finalExamPreviousLanguage;
-  pass('Examen final de autonomía','nueve competencias demostradas, autonomía acreditada solo al aprobar las nueve etapas, avance secuencial y sin XP duplicada');
+  pass('Examen final de autonomía','diez etapas demostradas, incluida una pieza desconocida con ambas manos, avance secuencial y sin XP duplicada');
  }catch(e){pianoLanguage=finalExamPreviousLanguage;fail('Examen final de autonomía',e)}
  // Repertoire resume: all three stages recover their own index and the played notes.
  try{
@@ -639,6 +642,12 @@
   bandPracticeResults=[{played:60,expected:60,correct:true,rhythmOk:true},{played:62,expected:62,correct:true,rhythmOk:true}];
   markRepertoireMilestone('autonomy');assert(state.repertoireProgress.rp1===100,'autonomía no completó el 100%');
   pass('Repertorio · recuperación de las cuatro etapas','guía, partitura, memoria y autonomía guardan 25/50/75/100%');
+  const expressive=Array.from([42,48,62,78,92,76,58,40],(velocity,step)=>({step,velocity}));
+  const flat=Array.from([70,72,71,70,71,72,70,71],(velocity,step)=>({step,velocity}));
+  assert(evaluateRepertoireDynamics(expressive,8).passed,'no reconoció una frase que crece hacia el centro y cierra suave');
+  assert(!evaluateRepertoireDynamics(flat,8).passed,'aprobó una interpretación sin contraste dinámico');
+  assert(!evaluateRepertoireDynamics(expressive.slice(0,7),8).complete,'aceptó una medición dinámica incompleta');
+  pass('Repertorio · interpretación expresiva','mide intensidad MIDI y exige crescendo central con cierre suave');
  }catch(e){fail('Repertorio · recuperación de las cuatro etapas',e);if(typeof window.stopRepertoirePractice==='function')window.stopRepertoirePractice();else if(typeof window.stopBackingTrack==='function')window.stopBackingTrack();}
 
  // Point 3: band practice records errors, preserves the full backing duration and closes at the scheduled end.
@@ -694,8 +703,12 @@
     startRepertoireAutonomy();
     assert(twoHandsStep===2&&twoHandsTimes.length===2,'la autonomía no retomó desde el bloque guardado');
     twoHandsStep=twoHandsPhrase.events.length;twoHandsTimes=twoHandsPhrase.events.map(event=>event.beat*60000/twoHandsPhrase.tempo);twoHandsStarted=true;twoHandsAwarded=false;const autonomyLeftCount=twoHandsPhrase.events.reduce((n,ev,i)=>n+((i===0||twoHandsPhrase.events[i-1].left.join(',')!==ev.left.join(','))?ev.left.length:0),0),autonomyRightCount=twoHandsPhrase.events.reduce((n,ev)=>n+ev.right.length,0),autonomyBeat=60000/twoHandsPhrase.tempo;twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array(autonomyRightCount).fill(autonomyBeat*.88)};
+    checkTwoHands();assert(!state.repertoireMilestones.rp1?.autonomy,'la autonomía se acreditó sin medir la intensidad MIDI');
+    const dynamicSamples=mode=>Array.from({length:autonomyRightCount},(_,step)=>({duration:autonomyBeat*.88,expectedMs:autonomyBeat*.88,step,velocity:mode==='flat'?55:step<Math.ceil(autonomyRightCount*.2)?42:step>=autonomyRightCount-Math.ceil(autonomyRightCount*.2)?42:step>=Math.floor(autonomyRightCount*.4)&&step<Math.ceil(autonomyRightCount*.6)?94:65}));
+    twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:dynamicSamples('flat')};checkTwoHands();assert(!state.repertoireMilestones.rp1?.autonomy,'la autonomía aceptó una interpretación sin contraste dinámico');
+    twoHandsDurationSamples={left:Array(autonomyLeftCount).fill(autonomyBeat*1.88),right:Array.from({length:autonomyRightCount},(_,step)=>({duration:autonomyBeat*.88,expectedMs:autonomyBeat*.88,step,velocity:Math.round(40+52*Math.sin(Math.PI*step/Math.max(1,autonomyRightCount-1)))}))};
     checkTwoHands();
-    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía');
+    assert(state.repertoireMilestones.rp1.autonomy===true,'la coordinación de ambas manos no acreditó autonomía: '+(document.getElementById('twoHandsMsg')?.textContent||'sin mensaje')+' · dinámica '+JSON.stringify(evaluateRepertoireDynamics(twoHandsDurationSamples.right,twoHandsPhrase.events.length))+' · izquierda '+twoHandsDurationSamples.left.length+' · derecha '+twoHandsDurationSamples.right.length);
     assert(state.repertoireProgress.rp1===100,'las cuatro etapas no completaron el 100%');
     assert(state.repertoireSessions.rp1.mode==='autonomy-complete'&&state.repertoireSessions.rp1.twoHandsEvents.length===piece.notes.length,'la prueba completa de ambas manos no quedó guardada');
     assert(repertoireUnlockedCount()===6,'demostrar autonomía no desbloqueó la siguiente pieza');
@@ -1277,6 +1290,49 @@
   }finally{state=original.state;complete=original.complete;diagnose=original.diagnose;rhythmTimes=original.rhythmTimes;rhythmExpected=original.rhythmExpected;rhythm2ExpectedStart=original.rhythm2ExpectedStart;pattern=original.pattern;patternExpected=original.patternExpected;window._rhythmStart=original.rhythmStart;window._rhythmArmed=original.rhythmArmed}
   pass('Bloque B · entrada y pulso en lecciones 3 y 10','rechaza entradas tardías aunque los intervalos sean regulares y exige escuchar el modelo');
  }catch(e){fail('Bloque B · entrada y pulso en lecciones 3 y 10',e)}
+ // Cierre pedagógico: los cinco problemas tienen comprobaciones explícitas.
+ try{
+  const oldRandom=Math.random;let first,second;
+  try{Math.random=()=>0;first=prsGenerateUnknownExcerpt();Math.random=()=>.5;second=prsGenerateUnknownExcerpt()}finally{Math.random=oldRandom}
+  assert(first.unknown&&second.unknown,'La prueba de lectura no marca los extractos como inéditos');
+  assert(first.id!==second.id&&first.notes.join(',')!==second.notes.join(','),'Dos intentos consecutivos generaron la misma partitura');
+  pass('Punto 2 · lectura de partitura inédita','genera extractos diatónicos nuevos sin mostrar la secuencia');
+ }catch(e){fail('Punto 2 · lectura de partitura inédita',e)}
+ try{
+  const chord=theoryBuildChallenge({title:'Tríada menor'}),scale=theoryBuildChallenge({title:'Escala menor'}),interval=theoryBuildChallenge({title:'Intervalo de quinta'}),irrelevant=theoryBuildChallenge({title:'Pulso y ritmo'});
+  assert(chord.kind==='acorde'&&chord.notes.slice(1).map((n,i)=>n-chord.notes[i]).join(',')==='3,4','La tríada menor no se construyó como 3+4 semitonos');
+  assert(scale.kind==='escala'&&scale.notes.length===8,'La escala menor no contiene ocho grados');
+  assert(interval.kind==='intervalo'&&interval.notes[1]-interval.notes[0]===7,'La quinta no se construyó a siete semitonos');
+  assert(irrelevant===null,'La práctica espontánea apareció en un tema que no es escala, acorde ni intervalo');
+  pass('Punto 3 · teoría construida espontáneamente','comprueba tríada menor, escala menor e intervalo sin mostrar la secuencia');
+ }catch(e){fail('Punto 3 · teoría construida espontáneamente',e)}
+ try{
+  const source=checkTwoHands.toString();
+  assert(source.includes('startedAt')&&source.includes('releasedAt')&&source.includes('gaps.some'),'La coordinación no evalúa continuidad entre ataque y liberación');
+  assert(source.includes('g>180')&&source.includes('g< -260'),'La continuidad no rechaza silencios o superposiciones excesivas');
+  pass('Punto 4 · música continua','comprueba huecos y solapamientos entre notas MIDI consecutivas');
+ }catch(e){fail('Punto 4 · música continua',e)}
+ try{
+  assert(FINAL_EXAM_TASKS.some(x=>x.id==='unknown-piece'),'El examen no incluye la pieza desconocida');
+  assert(startFinalUnknownPiece.toString().includes('prsGenerateUnknownExcerpt'),'La pieza final no se genera de nuevo');
+  assert(twoHandsView.toString().includes('EXAMEN FINAL · PIEZA DESCONOCIDA'),'La partitura final no se muestra sin nombres de notas');
+  pass('Punto 5 · pieza desconocida','el examen final exige partitura nueva, armonía y ambas manos');
+ }catch(e){fail('Punto 5 · pieza desconocida',e)}
+ try{
+  const source=insertCourseTeachingGuide.toString();
+  assert(source.includes('no puede detectar qué dedo físico')||source.includes('no identifica qué dedo'),'La guía no declara la limitación física de MIDI');
+  assert(source.includes('CONTROL FÍSICO')&&source.includes('autoobservación'),'La lección no ofrece autocontrol de digitación ni declara que no es verificación automática');
+  pass('Punto 1 · digitación honesta','incluye autocontrol físico y evita presentar MIDI como detector de dedos');
+ }catch(e){fail('Punto 1 · digitación honesta',e)}
+ // Nivel 6 · cada lección conserva su método, pero genera material propio y no usa secuencias prefijadas.
+ try{
+  const source=makeGenericLessons.toString();
+  const phase6=source.slice(source.indexOf('if(phase===6)'),source.indexOf('if(phase===1)'));
+  assert(!/seq:\s*\[['"]/.test(phase6),'El nivel 6 todavía contiene secuencias literales prefijadas');
+  assert(phase6.includes('Array.from')&&phase6.includes('route.seq=generated'),'El nivel 6 no genera la frase de cada lección');
+  assert(phase6.includes('kind:\'courseTwoHands\'')===false||phase6.includes('leftChordCycle'),'La coordinación de dos manos perdió su acompañamiento');
+  pass('Nivel 6 · material musical generado','las 15 lecciones crean frases según su nivel y conservan su modalidad didáctica');
+ }catch(e){fail('Nivel 6 · material musical generado',e)}
  const failed=results.filter(x=>!x.ok); document.body.innerHTML='<h1>Autonomía Piano — TEST EXHAUSTIVO v40.0</h1><pre id="results">'+results.map(x=>(x.ok?'PASS ':'FAIL ')+x.name+(x.detail?' :: '+x.detail:'')).join('\n')+'\n\nTOTAL: '+results.length+' | PASS: '+(results.length-failed.length)+' | FAIL: '+failed.length+'</pre>';
  window.__TEST_RESULTS=results;
 })();

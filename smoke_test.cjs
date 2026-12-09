@@ -87,7 +87,7 @@ const assert = require('node:assert/strict');
         await examPage.locator('.keys .key[data-midi="' + midi + '"]').click();
       }
       await examPage.waitForFunction(() => !!state.god.finalExam.passed.l13 && state.god.finalExam.currentLessonId === 'l14', null, { timeout: 10000 });
-      assert.match(await examPage.locator('#main').innerText(), /1\/9|1 de 9/i, 'La pantalla no actualizó el resultado de la primera etapa');
+      assert.match(await examPage.locator('#main').innerText(), /1\/10|1 de 10/i, 'La pantalla no actualizó el resultado de la primera etapa');
       await examPage.reload({ waitUntil: 'domcontentloaded' });
       await examPage.waitForFunction(() => typeof window.selectLibraryPiece === 'function' && state.god?.finalExam?.passed?.l13, null, { timeout: 15000 });
       assert.equal(await examPage.evaluate(() => state.god.finalExam.running), true, 'El examen en curso se perdió tras recargar');
@@ -492,7 +492,7 @@ const assert = require('node:assert/strict');
         targets.forEach(note=>registerTwoHandsNote(note,at,'midi'));
         targets.forEach(note=>{
           const hand=leftNeeded&&event.left.includes(note)?'left':'right';
-          registerTwoHandsMidiOff(note,twoHandsExpectedHoldMs(p,hand,i));
+          registerTwoHandsMidiOff(note,twoHandsExpectedHoldMs(p,hand,i),at+twoHandsExpectedHoldMs(p,hand,i));
         });
       });
       const timingSamples=twoHandsTimes.length===p.events.length;
@@ -562,13 +562,19 @@ const assert = require('node:assert/strict');
       const guidedNotComplete = !state.lessons.l31 && theoryCourseStage === 'transfer';
       THEORY_COURSE_TRANSFER[0].forEach(note => registerTheoryCoursePracticeNote(note));
       checkTheoryCoursePractice();
-      return { rendered, wrongRejected, theoryOnlyNotComplete, guidedNotComplete, correctAccepted: !!state.lessons.l31, topics: THEORY_COURSE.length, practiceTopics: THEORY_COURSE_PRACTICE.length, transferTopics: THEORY_COURSE_TRANSFER.length };
+      const transferNotComplete = !state.lessons.l31 && theoryCourseStage === 'build';
+      const build = window._theoryBuildChallenge;
+      if (!build?.notes?.length) throw new Error('No se generó la construcción espontánea de teoría');
+      build.notes.forEach(note => registerTheoryCoursePracticeNote(note));
+      checkTheoryCoursePractice();
+      return { rendered, wrongRejected, theoryOnlyNotComplete, guidedNotComplete, transferNotComplete, correctAccepted: !!state.lessons.l31, topics: THEORY_COURSE.length, practiceTopics: THEORY_COURSE_PRACTICE.length, transferTopics: THEORY_COURSE_TRANSFER.length };
     });
     assert.equal(theoryCourseAudit.rendered, true, 'El nivel 3 no muestra teoría y teclado');
     assert.equal(theoryCourseAudit.wrongRejected, true, 'Una respuesta incorrecta aprobó teoría musical');
     assert.equal(theoryCourseAudit.theoryOnlyNotComplete, true, 'Una respuesta teórica completó la lección sin práctica de teclado');
     assert.equal(theoryCourseAudit.guidedNotComplete, true, 'La aplicación guiada completó la lección sin transferencia');
-    assert.equal(theoryCourseAudit.correctAccepted, true, 'La práctica correcta de teclado no completó la lección');
+    assert.equal(theoryCourseAudit.transferNotComplete, true, 'La transferencia completó la lección sin construcción independiente');
+    assert.equal(theoryCourseAudit.correctAccepted, true, 'La construcción independiente correcta no completó la lección');
     assert.equal(theoryCourseAudit.topics, 15, 'El nivel 3 no contiene 15 conceptos');
     assert.equal(theoryCourseAudit.practiceTopics, 15, 'El nivel 3 no contiene 15 prácticas de teclado');
     assert.equal(theoryCourseAudit.transferTopics, 15, 'El nivel 3 no contiene 15 transferencias');
@@ -612,13 +618,24 @@ const assert = require('node:assert/strict');
       const theoryGate = !state.lessons.l46;
       answerChordTheory(0);
       [[60,64,67],[67,71,62],[69,60,64],[65,69,60]].forEach(chord => chord.forEach(note => registerChordNote(note)));
+      const sequence = chordSequence.slice();
       checkGenericChords('l46');
-      return { theoryGate, sequence: chordSequence.slice(), completed: !!state.lessons.l46, topics: CHORD_THEORY.length };
+      const buildStarted = !!window._chordBuildActive;
+      const buildTarget = window._chordBuildTarget;
+      const buildNotes = {
+        C:[60,64,67], G:[67,71,74], Am:[69,72,76], F:[65,69,72],
+        D:[62,66,69], Em:[64,67,71], E:[64,68,71]
+      };
+      (buildNotes[buildTarget] || []).forEach(note => registerChordNote(note));
+      checkGenericChords('l46');
+      return { theoryGate, sequence, buildStarted, buildTarget, completed: !!state.lessons.l46, topics: CHORD_THEORY.length };
     });
     assert.equal(chordCourseAudit.theoryGate, true, 'La práctica de armonía se aprobó sin responder teoría');
     assert.deepEqual(chordCourseAudit.sequence, ['C','G','Am','F'], 'La detección de acordes no reconoció la progresión');
-    assert.equal(chordCourseAudit.completed, true, 'La progresión correcta no completó la lección');
-    assert.equal(chordCourseAudit.topics, 15, 'El nivel 4 no contiene 15 conceptos');
+    assert.equal(chordCourseAudit.buildStarted, true, 'La progresión correcta no habilitó la construcción independiente');
+    assert.ok(chordCourseAudit.buildTarget, 'No se seleccionó un acorde para la construcción independiente');
+    assert.equal(chordCourseAudit.completed, true, 'La construcción independiente correcta no completó la lección');
+    assert.equal(chordCourseAudit.topics, 15, 'El nivel 4 não contiene 15 conceptos');
 
 
 
